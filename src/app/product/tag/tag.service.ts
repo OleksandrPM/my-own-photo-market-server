@@ -1,31 +1,45 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { Tag } from './entities/tag.entity';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { TagEntity } from './entities/tag.entity';
 import { TagsRepository } from 'src/app/infrastructure/data/database/tags/tags.repository';
+import { CreateTagDto } from './dto/create-tag.dto';
+import { TagMapper } from './tag.mapper';
 
 @Injectable()
 export class TagService {
   constructor(private readonly tagsRepository: TagsRepository) {}
 
-  async findAll(): Promise<Tag[]> {
+  async getAll(): Promise<TagEntity[]> {
     const tagsOrm = await this.tagsRepository.findAll();
 
-    return tagsOrm.map(Tag.fromOrm);
+    return tagsOrm.map(TagMapper.toDomain);
   }
 
-  async findById(id: number): Promise<Tag | null> {
+  async getById(id: number): Promise<TagEntity> {
     const tagOrm = await this.tagsRepository.findById(id);
 
-    return tagOrm ? Tag.fromOrm(tagOrm) : null;
+    if (!tagOrm) {
+      throw new NotFoundException(`Tag with id ${id} not found`);
+    }
+
+    return TagMapper.toDomain(tagOrm);
   }
 
-  async findByName(name: string): Promise<Tag | null> {
+  async getByName(name: string): Promise<TagEntity> {
     const tagOrm = await this.tagsRepository.findByName(name);
 
-    return tagOrm ? Tag.fromOrm(tagOrm) : null;
+    if (!tagOrm) {
+      throw new NotFoundException(`Tag with name ${name} not found`);
+    }
+
+    return TagMapper.toDomain(tagOrm);
   }
 
-  async create(name: string): Promise<Tag> {
-    const isTAgExists = await this.findByName(name);
+  async create(name: string): Promise<TagEntity> {
+    const isTAgExists = await this.getByName(name);
 
     if (isTAgExists) {
       throw new ConflictException(`Tag with name ${name} already exists`);
@@ -34,52 +48,53 @@ export class TagService {
     const tagEntity = this.tagsRepository.create({ name });
     const tagOrm = await this.tagsRepository.save(tagEntity);
 
-    return Tag.fromOrm(tagOrm);
+    return TagMapper.toDomain(tagOrm);
   }
 
-  async createMany(newTags: string[]): Promise<Tag[]> {
-    const tagsOrm = await this.tagsRepository.createMany(newTags);
+  async createMany(newTags: CreateTagDto[]): Promise<TagEntity[]> {
+    const newNames = newTags.map((tag) => tag.name);
+    const tagsOrm = await this.tagsRepository.createMany(newNames);
 
-    return tagsOrm.map(Tag.fromOrm);
+    return tagsOrm.map(TagMapper.toDomain);
   }
 
-  async updateById(id: number, updatedTag: string): Promise<Tag | null> {
-    const existingTag = await this.findById(id);
+  async updateById(id: number, newTagName: string): Promise<TagEntity> {
+    const existingTag = await this.getById(id);
 
     if (!existingTag) {
-      return null;
+      throw new NotFoundException(`Tag with id ${id} not found`);
     }
 
-    await this.tagsRepository.updateById(id, updatedTag);
-    return this.findById(id);
+    await this.tagsRepository.updateById(id, newTagName);
+    return this.getById(id);
   }
 
-  async updateByName(tagName: string, newTagName: string): Promise<Tag | null> {
-    const existingTag = await this.findByName(tagName);
+  async updateByName(tagName: string, newTagName: string): Promise<TagEntity> {
+    const existingTag = await this.getByName(tagName);
 
     if (!existingTag) {
-      return null;
+      throw new NotFoundException(`Tag with name ${tagName} not found`);
     }
 
     await this.tagsRepository.updateByName(tagName, newTagName);
-    return this.findByName(newTagName);
+    return this.getByName(newTagName);
   }
 
-  async removeById(id: number): Promise<Tag | null> {
-    const tag = await this.findById(id);
+  async removeById(id: number): Promise<TagEntity> {
+    const tag = await this.getById(id);
     if (!tag) {
-      return null;
+      throw new NotFoundException(`Tag with id ${id} not found`);
     } else {
       await this.tagsRepository.deleteById(id);
       return tag;
     }
   }
 
-  async removeByName(name: string): Promise<Tag | null> {
-    const existingTag = await this.findByName(name);
+  async removeByName(name: string): Promise<TagEntity> {
+    const existingTag = await this.getByName(name);
 
     if (!existingTag) {
-      return null;
+      throw new NotFoundException(`Tag with name ${name} not found`);
     } else {
       await this.tagsRepository.deleteByName(name);
       return existingTag;

@@ -1,11 +1,4 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('tags')
 @Index('tags_name_unique_idx', ['name'], { unique: true })
@@ -14,13 +7,8 @@ export class TagOrmEntity {
   id!: number;
 
   @Column({
-    type: 'text',
+    type: 'citext',
+    nullable: false,
   })
   name!: string;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt!: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt!: Date;
 }

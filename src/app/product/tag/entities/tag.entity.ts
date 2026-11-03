@@ -1,37 +1,34 @@
-import { TagOrmEntity } from 'src/app/infrastructure/data/database/tags/tag.orm-entity';
-import { TagResponseDto } from '../dto/tag-response.dto';
-import { TagUiResponseDto } from '../dto/tag-ui-response.dto';
-
-export interface TagProps {
+export interface TagEntityProps {
   id: number;
   name: string;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
-export type TagUiProps = Pick<TagProps, 'id' | 'name'>;
+export class TagEntity {
+  private constructor(private readonly props: TagEntityProps) {}
 
-export class Tag {
-  private constructor(private readonly props: TagProps) {}
+  private static validateAndNormalizeName(name: string): string {
+    const normalizedName = name.trim();
 
-  static fromOrm(orm: TagOrmEntity): Tag {
-    return new Tag({
-      id: orm.id,
-      name: orm.name,
-      createdAt: orm.createdAt,
-      updatedAt: orm.updatedAt,
+    if (!normalizedName) {
+      throw new Error('Tag name cannot be empty');
+    }
+
+    return normalizedName;
+  }
+
+  static create(props: TagEntityProps): TagEntity {
+    return new TagEntity({
+      ...props,
+      name: this.validateAndNormalizeName(props.name),
     });
   }
 
-  toJSON(): TagResponseDto {
-    return { ...this.props };
+  rename(name: string): void {
+    this.props.name = TagEntity.validateAndNormalizeName(name);
   }
 
-  toUi(): TagUiResponseDto {
-    return {
-      id: this.props.id,
-      name: this.props.name,
-    };
+  toJSON(): TagEntityProps {
+    return { ...this.props };
   }
 
   get id(): number {
@@ -40,13 +37,5 @@ export class Tag {
 
   get name(): string {
     return this.props.name;
-  }
-
-  get createdAt(): Date {
-    return this.props.createdAt;
-  }
-
-  get updatedAt(): Date {
-    return this.props.updatedAt;
   }
 }
