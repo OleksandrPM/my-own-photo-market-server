@@ -10,6 +10,13 @@ export const ERROR_CODES = {
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
+export enum PostgresErrorCode {
+  UniqueViolation = '23505',
+  ForeignKeyViolation = '23503',
+  NotNullViolation = '23502',
+  CheckViolation = '23514',
+}
+
 export type HttpErrorResponse = {
   message?: string | string[];
   code?: unknown;
