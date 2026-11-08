@@ -1,11 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
-import {
-  readerConfig,
-  editorConfig,
-  DbConnectionName,
-} from './database.config';
+import { DbConnectionName } from './database.constants';
+import { readerConfig, editorConfig } from './database.config';
 
 @Module({
   imports: [

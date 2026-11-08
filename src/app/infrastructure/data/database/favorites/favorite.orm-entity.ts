@@ -1,8 +1,9 @@
 import { CreateDateColumn, Entity, Index, PrimaryColumn } from 'typeorm';
+import { TABLES } from '../database.constants';
 
-@Entity('favorites')
-@Index('favorites_user_id_idx', ['userId'])
-@Index('favorites_image_id_idx', ['imageId'])
+@Entity(TABLES.FAVORITES)
+@Index(`${TABLES.FAVORITES}_user_id_idx`, ['userId'])
+@Index(`${TABLES.FAVORITES}_image_id_idx`, ['imageId'])
 export class FavoriteOrmEntity {
   @PrimaryColumn({ name: 'user_id', type: 'int' })
   userId!: number;

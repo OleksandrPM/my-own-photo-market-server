@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TokenOrmEntity } from './token.orm-entity';
-import { DbConnectionName } from '../database.config';
+import { DbConnectionName } from '../database.constants';
 import { TokensRepository } from './tokens.repository';
 
 @Module({

@@ -9,28 +9,29 @@ import {
 import { TokenType } from 'src/app/system/token/token.types';
 import type { PersistentTokenType } from 'src/app/system/token/token.types';
 import { TokenPayload } from 'src/app/system/token/token.payload';
+import { TABLES } from '../database.constants';
 
-@Entity('tokens')
-@Index('user_tokens_user_id_idx', ['userId'])
-@Index('user_tokens_type_idx', ['type'])
-@Index('user_tokens_expires_at_idx', ['expiresAt'])
-@Index('user_tokens_session_id_idx', ['sessionId'])
-@Index('user_tokens_token_hash_uq', ['tokenHash'], { unique: true })
+@Entity(TABLES.TOKENS)
+@Index(`${TABLES.TOKENS}_user_id_idx`, ['userId'])
+@Index(`${TABLES.TOKENS}_type_idx`, ['type'])
+@Index(`${TABLES.TOKENS}_expires_at_idx`, ['expiresAt'])
+@Index(`${TABLES.TOKENS}_session_id_idx`, ['sessionId'])
+@Index(`${TABLES.TOKENS}_token_hash_uq`, ['tokenHash'], { unique: true })
 @Index(
-  'user_tokens_active_user_type_created_idx',
+  `${TABLES.TOKENS}_active_user_type_created_idx`,
   ['userId', 'type', 'createdAt'],
   {
     where: `"revoked_at" IS NULL`,
   },
 )
 @Index(
-  'user_tokens_active_session_type_created_idx',
+  `${TABLES.TOKENS}_active_session_type_created_idx`,
   ['sessionId', 'type', 'createdAt'],
   {
     where: `"revoked_at" IS NULL`,
   },
 )
-@Index('user_tokens_revoked_at_idx', ['revokedAt'])
+@Index(`${TABLES.TOKENS}_revoked_at_idx`, ['revokedAt'])
 export class TokenOrmEntity {
   @PrimaryGeneratedColumn()
   id!: number;

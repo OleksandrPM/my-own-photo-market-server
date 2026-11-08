@@ -7,9 +7,10 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { UserRole } from 'src/app/product/profile/profile.types';
+import { TABLES } from '../database.constants';
 
-@Entity('profiles')
-@Index('profiles_email_unique_active_idx', ['email'], {
+@Entity(TABLES.PROFILES)
+@Index(`${TABLES.PROFILES}_email_unique_active_idx`, ['email'], {
   unique: true,
   where: `"deleted_at" IS NULL`,
 })

@@ -5,13 +5,14 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { TABLES } from '../database.constants';
 
-@Entity('purchases')
-@Index('purchases_user_id_idx', ['userId'])
-@Index('purchases_image_id_idx', ['imageId'])
-@Index('purchases_purchased_at_idx', ['purchasedAt'])
-@Index('purchases_payment_id_idx', ['paymentId'])
-@Index('purchases_user_image_unique_idx', ['userId', 'imageId'], {
+@Entity(TABLES.PURCHASES)
+@Index(`${TABLES.PURCHASES}_user_id_idx`, ['userId'])
+@Index(`${TABLES.PURCHASES}_image_id_idx`, ['imageId'])
+@Index(`${TABLES.PURCHASES}_purchased_at_idx`, ['purchasedAt'])
+@Index(`${TABLES.PURCHASES}_payment_id_idx`, ['paymentId'])
+@Index(`${TABLES.PURCHASES}_user_image_unique_idx`, ['userId', 'imageId'], {
   unique: true,
 })
 export class PurchaseOrmEntity {

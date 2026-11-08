@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { DbConnectionName } from '../database.config';
+import { DbConnectionName } from '../database.constants';
 import { TagOrmEntity } from './tag.orm-entity';
 
 @Injectable()

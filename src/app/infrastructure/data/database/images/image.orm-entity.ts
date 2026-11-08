@@ -11,14 +11,15 @@ import {
   ImageOrientation,
   ImageType,
 } from 'src/app/product/image/image.types';
+import { TABLES } from '../database.constants';
 
-@Entity('images')
+@Entity(TABLES.IMAGES)
 @Check(`"width" > 0`)
 @Check(`"height" > 0`)
-@Index('images_type_idx', ['type'])
-@Index('images_orientation_idx', ['orientation'])
-@Index('images_captured_at_idx', ['capturedAt'])
-@Index('images_created_at_idx', ['createdAt'])
+@Index(`${TABLES.IMAGES}_type_idx`, ['type'])
+@Index(`${TABLES.IMAGES}_orientation_idx`, ['orientation'])
+@Index(`${TABLES.IMAGES}_captured_at_idx`, ['capturedAt'])
+@Index(`${TABLES.IMAGES}_created_at_idx`, ['createdAt'])
 export class ImageOrmEntity {
   @PrimaryGeneratedColumn()
   id!: number;

@@ -6,10 +6,11 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { TABLES } from '../database.constants';
 
-@Entity('carts')
-@Index('carts_user_id_idx', ['userId'])
-@Index('carts_session_id_idx', ['sessionId'])
+@Entity(TABLES.CARTS)
+@Index(`${TABLES.CARTS}_user_id_idx`, ['userId'])
+@Index(`${TABLES.CARTS}_session_id_idx`, ['sessionId'])
 export class CartOrmEntity {
   @PrimaryGeneratedColumn()
   id!: number;

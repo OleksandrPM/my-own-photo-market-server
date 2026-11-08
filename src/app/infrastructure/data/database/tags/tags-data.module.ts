@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TagsRepository } from './tags.repository';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DbConnectionName } from '../database.constants';
 import { TagOrmEntity } from './tag.orm-entity';
-import { DbConnectionName } from '../database.config';
 
 @Module({
   imports: [

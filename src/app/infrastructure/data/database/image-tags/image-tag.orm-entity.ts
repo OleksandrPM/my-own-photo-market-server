@@ -1,8 +1,9 @@
 import { Entity, Index, PrimaryColumn } from 'typeorm';
+import { TABLES } from '../database.constants';
 
-@Entity('image_tags')
-@Index('image_tags_image_id_idx', ['imageId'])
-@Index('image_tags_tag_id_idx', ['tagId'])
+@Entity(TABLES.IMAGE_TAGS)
+@Index(`${TABLES.IMAGE_TAGS}_image_id_idx`, ['imageId'])
+@Index(`${TABLES.IMAGE_TAGS}_tag_id_idx`, ['tagId'])
 export class ImageTagOrmEntity {
   @PrimaryColumn({ name: 'image_id', type: 'int' })
   imageId!: number;

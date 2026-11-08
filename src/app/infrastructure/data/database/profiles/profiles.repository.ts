@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { DbConnectionName } from '../database.constants';
 import { ProfileOrmEntity } from './profile.orm-entity';
-import { DbConnectionName } from '../database.config';
 import { UserRole } from 'src/app/product/profile/profile.types';
 
 @Injectable()

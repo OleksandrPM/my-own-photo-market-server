@@ -1,8 +1,9 @@
 import { CreateDateColumn, Entity, Index, PrimaryColumn } from 'typeorm';
+import { TABLES } from '../database.constants';
 
-@Entity('cart_items')
-@Index('cart_items_cart_id_idx', ['cartId'])
-@Index('cart_items_image_id_idx', ['imageId'])
+@Entity(TABLES.CART_ITEMS)
+@Index(`${TABLES.CART_ITEMS}_cart_id_idx`, ['cartId'])
+@Index(`${TABLES.CART_ITEMS}_image_id_idx`, ['imageId'])
 export class CartItemOrmEntity {
   @PrimaryColumn({ name: 'cart_id', type: 'int' })
   cartId!: number;

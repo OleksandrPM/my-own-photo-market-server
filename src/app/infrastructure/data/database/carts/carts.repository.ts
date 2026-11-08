@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-
-import { DbConnectionName } from '../database.config';
+import { DbConnectionName } from '../database.constants';
 import { CartOrmEntity } from './cart.orm-entity';
 
 @Injectable()
