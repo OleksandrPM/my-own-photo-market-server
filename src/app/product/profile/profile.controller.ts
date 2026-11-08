@@ -1,6 +1,14 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
+import { UserRole } from './profile.types';
+import { Roles } from 'src/app/common/decorators/roles.decorator';
+import { apiRoutes } from 'src/app/common/api/api.routes';
 
-@Controller('profiles')
-export class ProfilesController {
-  // Тут будуть ендпоінти для роботи з профілями користувачів
+@Controller(apiRoutes.PROFILES.BASE)
+export class ProfileController {
+  // TODO: Think about what controllers do I need
+  @Get()
+  @Roles(UserRole.ADMIN)
+  getAllProfiles() {
+    // Logic to get all profiles
+  }
 }

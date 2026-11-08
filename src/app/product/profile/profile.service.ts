@@ -12,17 +12,17 @@ import { UserRole } from './profile.types';
 import { ProfileEntity } from './entities/profile.entity';
 import { AvatarStorageService } from 'src/app/infrastructure/storage/image-storage/avatar-storage.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { CreateAdminDto } from './dto/create-admin.dto';
 import { ERROR_CODES } from 'src/types/error.types';
+import { ProfileMapper } from './profile.mapper';
 
 @Injectable()
-export class ProfilesService {
+export class ProfileService {
   constructor(
     private readonly profilesRepository: ProfilesRepository,
     private readonly avatarStorageService: AvatarStorageService,
   ) {}
 
-  private readonly logger = new Logger(ProfilesService.name);
+  private readonly logger = new Logger(ProfileService.name);
 
   // ---------- helpers ----------
 
@@ -44,16 +44,16 @@ export class ProfilesService {
   }
 
   private async requireUser(id: number): Promise<ProfileOrmEntity> {
-    const user = await this.profilesRepository.findById(id);
+    const profileOrm = await this.profilesRepository.findById(id);
 
-    if (!user) {
+    if (!profileOrm) {
       throw new NotFoundException({
         code: ERROR_CODES.NOT_FOUND,
-        message: `User ${id} not found`,
+        message: `User with id: ${id} not found`,
       });
     }
 
-    return user;
+    return profileOrm;
   }
 
   private async uploadAvatarSafe(
@@ -73,27 +73,45 @@ export class ProfilesService {
   //  Read operations
 
   async findById(id: number): Promise<ProfileEntity | null> {
-    const user = await this.profilesRepository.findById(id);
+    const profileOrm = await this.profilesRepository.findById(id);
 
-    if (!user) {
-      return null;
+    if (profileOrm) {
+      return ProfileMapper.toDomain(profileOrm);
     }
-
-    const domain = ProfileEntity.from(user);
-
-    return domain;
+    return null;
   }
 
-  async findByEmail(email: string): Promise<ProfileEntity | null> {
-    const user = await this.profilesRepository.findByEmail(email);
+  async getById(id: number): Promise<ProfileEntity> {
+    const profileOrm = await this.requireUser(id);
 
-    if (!user) {
-      return null;
+    return ProfileMapper.toDomain(profileOrm);
+  }
+
+  async getByEmail(email: string): Promise<ProfileEntity> {
+    const profileOrm = await this.profilesRepository.findByEmail(email);
+
+    if (!profileOrm) {
+      throw new NotFoundException({
+        code: ERROR_CODES.NOT_FOUND,
+        message: `User with email ${email} not found`,
+      });
     }
 
-    const domain = ProfileEntity.from(user);
+    return ProfileMapper.toDomain(profileOrm);
+  }
 
-    return domain;
+  async getByEmailWithPasswordHash(email: string): Promise<ProfileOrmEntity> {
+    const profileOrm =
+      await this.profilesRepository.findByEmailWithPasswordHash(email);
+
+    if (!profileOrm) {
+      throw new NotFoundException({
+        code: ERROR_CODES.NOT_FOUND,
+        message: `User with email ${email} not found`,
+      });
+    }
+
+    return profileOrm;
   }
 
   async existsAdmin(): Promise<boolean> {
@@ -110,7 +128,7 @@ export class ProfilesService {
 
     const passwordHash = await this.hashPassword(dto.password);
 
-    const ormUser = this.profilesRepository.create({
+    const profileOrm = this.profilesRepository.create({
       email: dto.email,
       username: dto.username ?? null,
       passwordHash: passwordHash!,
@@ -118,35 +136,32 @@ export class ProfilesService {
       isVerified: false,
     });
 
-    const saved = await this.profilesRepository.save(ormUser);
+    const saved = await this.profilesRepository.save(profileOrm);
 
     // Upload avatar if provided
     await this.uploadAvatarSafe(saved.id, avatar);
 
     const fresh = await this.requireUser(saved.id);
-    const domain = ProfileEntity.from(fresh);
 
-    return domain;
+    return ProfileMapper.toDomain(fresh);
   }
 
-  async createAdmin(dto: CreateAdminDto): Promise<ProfileEntity> {
+  async createAdmin(dto: CreateProfileDto): Promise<ProfileEntity> {
     await this.ensureEmailUnique(dto.email);
 
     const passwordHash = await this.hashPassword(dto.password);
 
-    const admin = this.profilesRepository.create({
+    const adminOrm = this.profilesRepository.create({
       email: dto.email,
-      username: null,
+      username: dto.username ?? null,
       passwordHash: passwordHash!,
       role: UserRole.ADMIN,
       isVerified: true,
     });
 
-    const saved = await this.profilesRepository.save(admin);
+    const saved = await this.profilesRepository.save(adminOrm);
 
-    const domain = ProfileEntity.from(saved);
-
-    return domain;
+    return ProfileMapper.toDomain(saved);
   }
 
   async updateProfile(
@@ -161,6 +176,7 @@ export class ProfilesService {
     };
 
     const passwordHash = await this.hashPassword(dto.password);
+
     if (passwordHash) {
       payload.passwordHash = passwordHash;
     }
@@ -171,9 +187,8 @@ export class ProfilesService {
     await this.profilesRepository.update(userId, payload);
 
     const fresh = await this.requireUser(userId);
-    const domain = ProfileEntity.from(fresh);
 
-    return domain;
+    return ProfileMapper.toDomain(fresh);
   }
 
   async markEmailVerified(userId: number): Promise<ProfileEntity> {
@@ -181,9 +196,8 @@ export class ProfilesService {
     await this.profilesRepository.update(userId, { isVerified: true });
 
     const fresh = await this.requireUser(userId);
-    const domain = ProfileEntity.from(fresh);
 
-    return domain;
+    return ProfileMapper.toDomain(fresh);
   }
 
   async deleteProfile(userId: number): Promise<void> {

@@ -32,6 +32,7 @@ export class ProfileResponseDto {
     avatarUrl: string | null,
   ): ProfileResponseDto {
     const dto = new ProfileResponseDto();
+
     dto.id = user.id;
     dto.email = user.email;
     dto.username = user.username;
@@ -40,6 +41,7 @@ export class ProfileResponseDto {
     dto.avatarUrl = avatarUrl;
     dto.createdAt = user.createdAt;
     dto.updatedAt = user.updatedAt;
+
     return dto;
   }
 }

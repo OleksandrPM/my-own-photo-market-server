@@ -1,16 +1,23 @@
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  IsStrongPassword,
+  MinLength,
+} from 'class-validator';
 
 export class UpdateProfileDto {
-  @IsOptional()
   @IsEmail()
+  @IsOptional()
   email?: string;
 
-  @IsOptional()
   @IsString()
+  @IsOptional()
   username?: string | null;
 
-  @IsOptional()
   @IsString()
+  @IsStrongPassword()
   @MinLength(8)
+  @IsOptional()
   password?: string;
 }

@@ -7,9 +7,9 @@ import { ProfileEntity } from './entities/profile.entity';
 export class ProfilePresenter {
   constructor(private readonly avatarStorage: AvatarStorageService) {}
 
-  async toDto(user: ProfileEntity): Promise<ProfileResponseDto> {
-    const avatarUrl = await this.avatarStorage.getAvatarUrl(user.id);
+  async toDto(profile: ProfileEntity): Promise<ProfileResponseDto> {
+    const avatarUrl = await this.avatarStorage.getAvatarUrl(profile.id);
 
-    return ProfileResponseDto.fromDomain(user, avatarUrl);
+    return ProfileResponseDto.fromDomain(profile, avatarUrl);
   }
 }

@@ -14,15 +14,14 @@ export interface ProfileProps {
 export class ProfileEntity {
   private constructor(private readonly props: ProfileProps) {}
 
-  static from(props: ProfileProps): ProfileEntity {
+  static create(props: ProfileProps): ProfileEntity {
     if (!props.email) {
       throw new Error('Profile email is required');
     }
 
-    return new ProfileEntity({ ...props });
+    return new ProfileEntity(props);
   }
 
-  // Getters
   get id(): number {
     return this.props.id;
   }
@@ -56,12 +55,21 @@ export class ProfileEntity {
   }
 
   verify(): ProfileEntity {
-    if (this.props.isVerified) return this;
-    return new ProfileEntity({ ...this.props, isVerified: true });
+    if (this.props.isVerified) {
+      return this;
+    }
+
+    return ProfileEntity.create({
+      ...this.props,
+      isVerified: true,
+    });
   }
 
   changeUsername(username: string | null): ProfileEntity {
-    return new ProfileEntity({ ...this.props, username });
+    return ProfileEntity.create({
+      ...this.props,
+      username,
+    });
   }
 
   toJSON(): ProfileProps {

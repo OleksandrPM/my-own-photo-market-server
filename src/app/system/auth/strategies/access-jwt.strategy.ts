@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { ProfilesService } from 'src/app/product/profile/profile.service';
+import { ProfileService } from 'src/app/product/profile/profile.service';
 import { AccessJwtPayload } from '../../token/jwt/jwt-payload.types';
 import { TokenType } from '../../token/token.types';
 import { AuthenticatedUser } from '../auth.types';
@@ -14,7 +14,7 @@ export class AccessJwtStrategy extends PassportStrategy(
 ) {
   constructor(
     configService: ConfigService,
-    private readonly profilesService: ProfilesService,
+    private readonly profileService: ProfileService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -28,7 +28,7 @@ export class AccessJwtStrategy extends PassportStrategy(
       throw new UnauthorizedException('Invalid authentication token');
     }
 
-    const user = await this.profilesService.findById(payload.sub);
+    const user = await this.profileService.findById(payload.sub);
 
     if (!user || user.deletedAt) {
       throw new UnauthorizedException('Invalid authentication token');

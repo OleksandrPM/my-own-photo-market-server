@@ -8,16 +8,16 @@ import { verifyPassword } from '../../common/utils/password.utils';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenManagerService } from '../token/token-manager.service';
-import { ProfilesService } from 'src/app/product/profile/profile.service';
+import { ProfileService } from 'src/app/product/profile/profile.service';
 import { ProfileEntity } from 'src/app/product/profile/entities/profile.entity';
 import { EmailManagerService } from '../communication/email/email-manager.service';
-import { ProfilesRepository } from 'src/app/infrastructure/data/database/profiles/profiles.repository';
 import { AuthResult, RefreshResult } from './auth.types';
 import { WarningCode, warningService } from 'src/app/common/warning';
 import { ProfilePresenter } from 'src/app/product/profile/profile.presenter';
 import { WarningCollector } from 'src/app/common/warning/warning.collector';
 import { VerifyEmailResponseDto } from './dto/verify-email-response.dto';
 import { MeResponseDto } from './dto/me-response.dto';
+import { ProfileMapper } from 'src/app/product/profile/profile.mapper';
 
 @Injectable()
 export class AuthService {
@@ -25,28 +25,27 @@ export class AuthService {
   private readonly warnings = warningService;
 
   constructor(
-    private readonly profilesService: ProfilesService,
+    private readonly profileService: ProfileService,
     private readonly profilePresenter: ProfilePresenter,
-    private readonly profilesRepository: ProfilesRepository,
     private readonly tokenService: TokenManagerService,
     private readonly emailService: EmailManagerService,
   ) {}
 
   private async issueAuthResult(
-    user: ProfileEntity,
+    profile: ProfileEntity,
     deviceId: string,
     warningCollector: WarningCollector = new WarningCollector(),
   ): Promise<AuthResult> {
-    const userProfile = await this.profilePresenter.toDto(user);
+    const profileDto = await this.profilePresenter.toDto(profile);
 
-    const accessToken = this.tokenService.generateAccessToken(user.id);
+    const accessToken = this.tokenService.generateAccessToken(profile.id);
 
     const { encodedToken: refreshToken } =
-      await this.tokenService.createRefreshToken(user.id, deviceId);
+      await this.tokenService.createRefreshToken(profile.id, deviceId);
 
     return {
       response: {
-        user: userProfile,
+        profile: profileDto,
         accessToken,
         ...(warningCollector.hasAny()
           ? { warnings: warningCollector.getAll() }
@@ -62,48 +61,48 @@ export class AuthService {
     avatar?: Express.Multer.File,
   ): Promise<AuthResult> {
     const warningCollector = new WarningCollector();
-    const user = await this.profilesService.createUserProfile(dto, avatar);
+    const profile = await this.profileService.createUserProfile(dto, avatar);
 
-    if (!user) {
-      throw new InternalServerErrorException('User creation failed');
+    if (!profile) {
+      throw new InternalServerErrorException('Profiile creation failed');
     }
 
     const { encodedToken: confirmationToken, tokenRecord } =
-      await this.tokenService.createEmailConfirmationToken(user.id);
+      await this.tokenService.createEmailConfirmationToken(profile.id);
 
     // Send confirmation email
     try {
       await this.emailService.sendConfirmationEmail(
-        user,
+        profile,
         confirmationToken,
         tokenRecord.expiresAt,
       );
     } catch (e) {
       this.logger.warn(
-        `Confirmation email not sent for userId=${user.id}, email=${user.email}`,
-        JSON.stringify({ userId: user.id, email: user.email }),
+        `Confirmation email not sent for userId=${profile.id}, email=${profile.email}`,
+        JSON.stringify({ userId: profile.id, email: profile.email }),
         e instanceof Error ? e.stack : undefined,
       );
 
       warningCollector.add(this.warnings.create(WarningCode.EMAIL_NOT_SENT));
     }
 
-    return this.issueAuthResult(user, deviceId, warningCollector);
+    return this.issueAuthResult(profile, deviceId, warningCollector);
   }
 
   async signIn(
     { email, password }: LoginDto,
     deviceId: string,
   ): Promise<AuthResult> {
-    const userOrm =
-      await this.profilesRepository.findByEmailWithPasswordHash(email);
+    const profileOrm =
+      await this.profileService.getByEmailWithPasswordHash(email);
 
-    if (!userOrm) {
+    if (!profileOrm) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const isPasswordValid = await verifyPassword(
-      userOrm.passwordHash,
+      profileOrm.passwordHash,
       password,
     );
 
@@ -111,9 +110,9 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const user = ProfileEntity.from(userOrm);
+    const profile = ProfileMapper.toDomain(profileOrm);
 
-    return this.issueAuthResult(user, deviceId);
+    return this.issueAuthResult(profile, deviceId);
   }
 
   async verifyEmail(token: string): Promise<VerifyEmailResponseDto> {
@@ -124,30 +123,32 @@ export class AuthService {
       throw new UnauthorizedException('Invalid token');
     }
 
-    const user = await this.profilesService.findById(tokenRecord.userId);
+    const profile = await this.profileService.findById(tokenRecord.userId);
 
-    if (!user) {
+    if (!profile) {
       throw new UnauthorizedException('User not found');
     }
 
     // already verified → idempotent return
-    if (user.isVerified) {
+    if (profile.isVerified) {
       await this.tokenService.revokeTokenById(tokenRecord.id).catch(() => {});
 
-      const profile = await this.profilePresenter.toDto(user);
+      const profileDto = await this.profilePresenter.toDto(profile);
 
-      return { profile };
+      return { profile: profileDto };
     }
 
     // verify email and update profile
-    const updatedUser = await this.profilesService.markEmailVerified(user.id);
+    const updatedProfile = await this.profileService.markEmailVerified(
+      profile.id,
+    );
 
     // revoke token after successful verification
     await this.tokenService.revokeTokenById(tokenRecord.id);
 
-    const profile = await this.profilePresenter.toDto(updatedUser);
+    const profileDto = await this.profilePresenter.toDto(updatedProfile);
 
-    return { profile };
+    return { profile: profileDto };
   }
 
   async refresh(
@@ -159,16 +160,16 @@ export class AuthService {
       deviceId,
     );
 
-    const user = await this.profilesService.findById(tokenRecord.userId);
+    const profile = await this.profileService.findById(tokenRecord.userId);
 
-    if (!user) {
+    if (!profile) {
       throw new UnauthorizedException('User not found');
     }
 
     // Issue new tokens
-    const accessToken = this.tokenService.generateAccessToken(user.id);
+    const accessToken = this.tokenService.generateAccessToken(profile.id);
     const { encodedToken: newRefreshToken } =
-      await this.tokenService.createRefreshToken(user.id, deviceId);
+      await this.tokenService.createRefreshToken(profile.id, deviceId);
 
     // Revoke old refresh token
     await this.tokenService.revokeTokenById(tokenRecord.id);
@@ -177,15 +178,15 @@ export class AuthService {
   }
 
   async getMe(userId: ProfileEntity['id']): Promise<MeResponseDto> {
-    const user = await this.profilesService.findById(userId);
+    const profile = await this.profileService.findById(userId);
 
-    if (!user) {
+    if (!profile) {
       throw new UnauthorizedException('Unauthorized');
     }
 
-    const profile = await this.profilePresenter.toDto(user);
+    const profileDto = await this.profilePresenter.toDto(profile);
 
-    return { profile };
+    return { profile: profileDto };
   }
 
   async logout(refreshToken: string, deviceId: string): Promise<void> {

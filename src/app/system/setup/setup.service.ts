@@ -1,13 +1,13 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SetupAdminDto } from './dto/setup-admin.dto';
-import { ProfilesService } from '../../product/profile/profile.service';
+import { ProfileService } from '../../product/profile/profile.service';
 import { SetupVerifyEmailDto } from './dto/setup-verify-email.dto';
 import { SetupIsEnabledResponseDto } from './dto/setup-is-enabled-response.dto';
 import { TokenManagerService } from '../token/token-manager.service';
 import { EmailManagerService } from '../communication/email/email-manager.service';
 import { SetupStatusResponseDto } from './dto/setup-status-response.dto';
-import { SetupCreatedminResponseDto } from './dto/setup-create-admin-response.dto';
+import { SetupCreateAdminResponseDto } from './dto/setup-create-admin-response.dto';
 import { TypedToken, TokenType } from '../token/token.types';
 import { randomUUID, UUID } from 'crypto';
 
@@ -18,12 +18,12 @@ export class SetupService {
   constructor(
     private readonly config: ConfigService,
     private readonly tokenService: TokenManagerService,
-    private readonly profilesService: ProfilesService,
+    private readonly profileService: ProfileService,
     private readonly emailService: EmailManagerService,
   ) {}
 
   async isSetupEnabled(): Promise<SetupIsEnabledResponseDto> {
-    const isAdminExists = await this.profilesService.existsAdmin();
+    const isAdminExists = await this.profileService.existsAdmin();
 
     return { isSetupEnabled: !isAdminExists };
   }
@@ -93,7 +93,7 @@ export class SetupService {
   async createInitialAdmin(
     { email, password }: SetupAdminDto,
     sessionId: string,
-  ): Promise<SetupCreatedminResponseDto> {
+  ): Promise<SetupCreateAdminResponseDto> {
     const tokenRecord: TypedToken<TokenType.INITIAL_SETUP> | null =
       await this.tokenService.getSetupTokenBySessionId(sessionId);
 
@@ -119,14 +119,14 @@ export class SetupService {
       throw new UnauthorizedException('Session ID does not match');
     }
 
-    const user = await this.profilesService.createAdmin({
+    const profile = await this.profileService.createAdmin({
       email: ownerEmail,
       password: password,
     });
 
     await this.tokenService.revokeTokenById(id);
 
-    if (user) {
+    if (profile) {
       return { isAdminCreated: true };
     } else {
       return { isAdminCreated: false };
