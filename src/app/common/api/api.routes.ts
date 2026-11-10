@@ -12,32 +12,46 @@ export const apiRoutes = {
     BASE: 'auth',
     REGISTER: 'register',
     LOGIN: 'login',
-    VERIFY_EMAIL: 'verify-email',
     REFRESH: 'refresh',
     ME: 'me',
     LOGOUT: 'logout',
+    VERIFY_EMAIL: 'verify-email',
+    CONFIRM_EMAIL: 'confirm-email',
+    FORGOT_PASSWORD: 'forgot-password',
+    RESET_PASSWORD: 'reset-password',
+    TWO_FA_ENABLE: '2fa/enable',
+    TWO_FA_VERIFY: '2fa/verify',
+    TWO_FA_DISABLE: '2fa/disable',
   },
-  PROFILES: { BASE: 'profiles' },
-  IMAGES: { BASE: 'images' },
+  PROFILES: {
+    BASE: 'profiles', // get all (admin only, creating is in auth/register), get by email with query
+    ID: ':id', // get by id (self & admin only), update, soft delete
+    ROLE: ':id/role',
+    RESTORE: ':id/restore',
+    PURGE: ':id/purge', // hard delete (admin only)
+  },
+  IMAGES: {
+    BASE: 'images', // get all (thumb, gallery, public links), create new, implement filters by query params (tags, favorites, etc.) + pagination
+    ID: ':id', // get by id (thumb, gallery, public links), update, delete
+    DOWNLOAD: ':id/download', // download by id (source), after purchasing only (duplicate in PURCHASES)
+  },
   TAGS: {
-    BASE: 'tags',
-    NAME: 'name/:name',
-    ID: 'id/:id',
+    BASE: 'tags', // get all, create new (admin only)
+    ID: ':id', // get by id, update, delete (all admin only)
+    NAME: 'name/:name', // get by name, update, delete (all admin only)
   },
-  IMAGE_TAGS: { BASE: 'image-tags' },
-  FAVORITES: { BASE: 'favorites' },
+  FAVORITES: {
+    BASE: 'favorites',
+    IMAGE: ':imageId', // get the profile list (admin only), add/remove by image id (auth only)
+  },
+  PURCHASES: {
+    BASE: 'purchases',
+    ID: ':id',
+    DOWNLOAD: ':imageId/download',
+    CHECKOUT: 'checkout', //??
+  },
+  CART: {
+    BASE: 'cart',
+    IMAGE: ':imageId', // get the profile list (admin only), add/remove by image id (auth only)
+  },
 } as const;
-
-// /auth
-//   POST /forgot-password
-//   POST /reset-password
-//   POST /2fa/enable
-//   POST /2fa/verify
-//   POST /2fa/disable
-
-// /profiles
-//   GET /me
-//   PATCH /me
-//   PATCH /me/email
-//   PATCH /me/password
-//   DELETE /me
