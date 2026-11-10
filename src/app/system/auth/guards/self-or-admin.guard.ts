@@ -12,8 +12,13 @@ export class SelfOrAdminGuard implements CanActivate {
     const user = req.user;
 
     // If route uses :id
-    if (req.params.id) {
-      const paramId = Number(req.params.id);
+    if ('id' in req.params) {
+      const paramId = parseInt(req.params.id!, 10);
+
+      if (!Number.isInteger(paramId)) {
+        return false;
+      }
+
       return user.role === UserRole.ADMIN || user.id === paramId;
     }
 
