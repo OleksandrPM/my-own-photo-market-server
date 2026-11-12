@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { R2Service } from '../r2/r2.service';
-import { ImageProcessingService } from '../../image-processing/image-processing.service';
-import { buildAvatarKey } from './image-storage.utils';
-import { IMAGE_PRESETS } from '../../image-processing/image-processing.constants';
-import { ImageMime } from '../../image-processing/image-processing.types';
+import { ImageProcessingService } from '../../../common/image-processing/image-processing.service';
+import { ImageMime } from '../../../common/image-processing/image-processing.types';
+import { StorageFolder } from '../storage-paths';
+import { ImageVariant } from './image-storage.types';
+import { IMAGE_PRESETS } from './image-storage.constants';
 
 @Injectable()
 export class AvatarStorageService {
@@ -12,8 +13,12 @@ export class AvatarStorageService {
     private readonly imageProcessing: ImageProcessingService,
   ) {}
 
+  private buildAvatarKey(userId: number): string {
+    return `${StorageFolder.PROFILES}/${userId}/${ImageVariant.AVATAR}.${IMAGE_PRESETS[ImageVariant.AVATAR].format}`;
+  }
+
   async getAvatarUrl(userId: number): Promise<string> {
-    return this.r2.createSignedUrl(buildAvatarKey(userId), 3600);
+    return this.r2.createSignedUrl(this.buildAvatarKey(userId), 3600);
   }
 
   async uploadAvatar(
@@ -26,13 +31,13 @@ export class AvatarStorageService {
     );
 
     return this.r2.uploadObject(
-      buildAvatarKey(userId),
+      this.buildAvatarKey(userId),
       resized,
       ImageMime.WEBP,
     );
   }
 
   async deleteAvatar(userId: number): Promise<void> {
-    await this.r2.deleteObject(buildAvatarKey(userId));
+    await this.r2.deleteObject(this.buildAvatarKey(userId));
   }
 }

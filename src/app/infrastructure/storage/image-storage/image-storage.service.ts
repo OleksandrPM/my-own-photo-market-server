@@ -1,18 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { R2Service } from '../r2/r2.service';
-import { ImageProcessingService } from '../../image-processing/image-processing.service';
+import { ImageProcessingService } from '../../../common/image-processing/image-processing.service';
+import { MIME_TO_FORMAT } from '../../../common/image-processing/image-processing.constants';
 import {
-  buildGalleryKey,
-  buildPublicKey,
-  buildSourceKey,
-  buildThumbKey,
-} from './image-storage.utils';
-import {
-  IMAGE_PRESETS,
-  MIME_TO_FORMAT,
-} from '../../image-processing/image-processing.constants';
-import { ImageFormat } from 'src/app/product/image/image.types';
-import { ImageMime } from '../../image-processing/image-processing.types';
+  ImageFormat,
+  ImageMime,
+} from '../../../common/image-processing/image-processing.types';
+import { IMAGE_PRESETS } from './image-storage.constants';
+import { ImageVariant } from './image-storage.types';
+import { StorageFolder } from '../storage-paths';
 
 @Injectable()
 export class ImageStorageService {
@@ -21,18 +17,31 @@ export class ImageStorageService {
     private readonly imageProcessing: ImageProcessingService,
   ) {}
 
+  private buildImageKey(
+    imageId: string,
+    imageName: ImageVariant,
+    ext: ImageFormat,
+  ): string {
+    return `${StorageFolder.IMAGES}/${imageId}/${imageName}.${ext}`;
+  }
+
   // Source image
   async uploadSourceImage(imageId: string, image: Express.Multer.File) {
-    const imageMimeType = image.mimetype as ImageMime;
+    const imageMime = image.mimetype as ImageMime;
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.SOURCE,
+      MIME_TO_FORMAT[imageMime],
+    );
 
-    const key = buildSourceKey(imageId, MIME_TO_FORMAT[imageMimeType]);
     await this.r2.uploadObject(key, image.buffer, image.mimetype);
 
     return key;
   }
 
   async deleteSourceImage(imageId: string, imageFormat: ImageFormat) {
-    const key = buildSourceKey(imageId, imageFormat);
+    const key = this.buildImageKey(imageId, ImageVariant.SOURCE, imageFormat);
+
     await this.r2.deleteObject(key);
   }
 
@@ -40,18 +49,26 @@ export class ImageStorageService {
   async uploadPublicImage(imageId: string, image: Express.Multer.File) {
     const resized = await this.imageProcessing.process(
       image.buffer,
-      IMAGE_PRESETS.public,
+      IMAGE_PRESETS[ImageVariant.PUBLIC],
+    );
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.PUBLIC,
+      IMAGE_PRESETS[ImageVariant.PUBLIC].format,
     );
 
-    const key = buildPublicKey(imageId);
-    // TODO: Change string to actual content type of resized image
     await this.r2.uploadObject(key, resized, ImageMime.WEBP);
 
     return key;
   }
 
   async deletePublicImage(imageId: string) {
-    const key = buildPublicKey(imageId);
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.PUBLIC,
+      IMAGE_PRESETS[ImageVariant.PUBLIC].format,
+    );
+
     await this.r2.deleteObject(key);
   }
 
@@ -59,15 +76,26 @@ export class ImageStorageService {
   async uploadGalleryImage(imageId: string, file: Express.Multer.File) {
     const resized = await this.imageProcessing.process(
       file.buffer,
-      IMAGE_PRESETS.gallery,
+      IMAGE_PRESETS[ImageVariant.GALLERY],
     );
-    const key = buildGalleryKey(imageId);
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.GALLERY,
+      IMAGE_PRESETS[ImageVariant.GALLERY].format,
+    );
+
     await this.r2.uploadObject(key, resized, ImageMime.WEBP);
+
     return key;
   }
 
   async deleteGalleryImage(imageId: string) {
-    const key = buildGalleryKey(imageId);
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.GALLERY,
+      IMAGE_PRESETS[ImageVariant.GALLERY].format,
+    );
+
     await this.r2.deleteObject(key);
   }
 
@@ -77,13 +105,24 @@ export class ImageStorageService {
       file.buffer,
       IMAGE_PRESETS.thumb,
     );
-    const key = buildThumbKey(imageId);
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.THUMB,
+      IMAGE_PRESETS.thumb.format,
+    );
+
     await this.r2.uploadObject(key, resized, ImageMime.WEBP);
+
     return key;
   }
 
   async deleteThumbImage(imageId: string) {
-    const key = buildThumbKey(imageId);
+    const key = this.buildImageKey(
+      imageId,
+      ImageVariant.THUMB,
+      IMAGE_PRESETS.thumb.format,
+    );
+
     await this.r2.deleteObject(key);
   }
 
