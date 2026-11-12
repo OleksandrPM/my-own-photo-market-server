@@ -1,6 +1,5 @@
 import sharp from 'sharp';
-import { ProcessableImageFormat } from './image-processing.types';
-import { ImageFormat } from 'src/app/product/image/image.types';
+import { ImageFormat, ProcessableImageFormat } from './image-processing.types';
 
 export const FORMAT_HANDLERS = {
   [ImageFormat.JPG]: (p: sharp.Sharp, q?: number) => p.jpeg({ quality: q }),

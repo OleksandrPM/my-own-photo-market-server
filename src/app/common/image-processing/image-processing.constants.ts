@@ -1,8 +1,6 @@
-import { ImageFormat } from 'src/app/product/image/image.types';
 import {
-  ImageFit,
+  ImageFormat,
   ImageMime,
-  ImagePreset,
   ImageWatermark,
   TextWatermark,
 } from './image-processing.types';
@@ -46,36 +44,3 @@ export const DEFAULT_IMAGE_WATERMARK = {
   size: 128,
   opacity: 0.6,
 } satisfies ImageWatermark;
-
-export const IMAGE_PRESETS = {
-  avatar: {
-    width: 256,
-    fit: ImageFit.COVER,
-    quality: 80,
-    format: ImageFormat.WEBP,
-  },
-
-  public: {
-    width: 1920,
-    quality: 82,
-    format: ImageFormat.WEBP,
-    watermarkImage: DEFAULT_IMAGE_WATERMARK,
-  },
-
-  gallery: {
-    width: 1024,
-    quality: 78,
-    format: ImageFormat.WEBP,
-    watermarkImage: DEFAULT_IMAGE_WATERMARK,
-  },
-
-  thumb: {
-    width: 384,
-    height: 384,
-    fit: ImageFit.COVER,
-    quality: 75,
-    format: ImageFormat.WEBP,
-  },
-} satisfies Record<string, ImagePreset>;
-
-export type ImagePresetName = keyof typeof IMAGE_PRESETS;

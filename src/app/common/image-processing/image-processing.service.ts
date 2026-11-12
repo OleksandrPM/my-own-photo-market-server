@@ -1,11 +1,13 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import sharp from 'sharp';
 import { ImageFit, ImagePreset } from './image-processing.types';
-import { ERROR_CODES } from 'src/types/error.types';
-import { IMAGE_PRESETS, ImagePresetName } from './image-processing.constants';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { FORMAT_HANDLERS } from './format-handlers';
+import {
+  IMAGE_PRESETS,
+  ImagePresetName,
+} from 'src/app/infrastructure/storage/image-storage/image-storage.constants';
 
 @Injectable()
 export class ImageProcessingService {
