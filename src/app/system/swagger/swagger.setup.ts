@@ -1,15 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { SwaggerModule } from '@nestjs/swagger';
-import { ConfigService } from '@nestjs/config';
 import { swaggerConfig } from './swagger.config';
 import { apiRoutes } from '../../common/api/api.routes';
+import { PathBuilderService } from 'src/app/common/api/path-builder/path-builder.service';
 
 export function setupSwagger(app: INestApplication) {
-  const configService = app.get(ConfigService);
+  const pathBuilder = app.get(PathBuilderService);
 
-  const apiPath = `${configService.get<string>('API_PREFIX') ?? 'api'}`;
-  const versionPath = `${configService.get<string>('API_VERSION') ?? 'v1'}`;
-  const docsPath = `${apiPath}/${versionPath}/${apiRoutes.DOCS.BASE}`;
+  const docsPath = pathBuilder.getApiPath(apiRoutes.DOCS.BASE);
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);
 
