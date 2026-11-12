@@ -6,12 +6,12 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { TABLES } from '../database.constants';
 import {
   ImageFormat,
   ImageOrientation,
   ImageType,
-} from 'src/app/product/image/image.types';
-import { TABLES } from '../database.constants';
+} from 'src/app/common/image-processing/image-processing.types';
 
 @Entity(TABLES.IMAGES)
 @Check(`"width" > 0`)
