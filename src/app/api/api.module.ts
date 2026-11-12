@@ -4,17 +4,19 @@ import { ApiController } from './api.controller';
 import { ApiService } from './api.service';
 import { SetupModule } from '../system/setup/setup.module';
 import { AuthModule } from '../system/auth/auth.module';
-// import { ImageModule } from '../product/image/images.module';
+import { ImageModule } from '../product/image/image.module';
 import { TagsModule } from '../product/tag/tag.module';
 import { apiRoutes } from '../common/api/api.routes';
 import { PathBuilderModule } from '../common/api/path-builder/path-builder.module';
+import { ProfileModule } from '../product/profile/profile.module';
 
 @Module({
   imports: [
     PathBuilderModule,
     SetupModule,
     AuthModule,
-    // ImageModule,
+    ProfileModule,
+    ImageModule,
     TagsModule,
     RouterModule.register([
       {
@@ -23,7 +25,8 @@ import { PathBuilderModule } from '../common/api/path-builder/path-builder.modul
         children: [
           { path: `${apiRoutes.SETUP.BASE}`, module: SetupModule },
           { path: `${apiRoutes.AUTH.BASE}`, module: AuthModule },
-          // { path: `${apiRoutes.IMAGES.BASE}`, module: ImagesModule },
+          { path: `${apiRoutes.PROFILES.BASE}`, module: ProfileModule },
+          { path: `${apiRoutes.IMAGES.BASE}`, module: ImageModule },
           { path: `${apiRoutes.TAGS.BASE}`, module: TagsModule },
         ],
       },
