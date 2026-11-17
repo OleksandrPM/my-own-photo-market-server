@@ -26,7 +26,13 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "env:gen": "sed 's/=.*/=/' .env > .env.example",
     "env:watch": "nodemon",
-    "dev": "concurrently \"pnpm env:watch\" \"pnpm start:dev\""
+    "dev": "concurrently \"pnpm env:watch\" \"pnpm start:dev\"",
+    "typeorm": "node -r tsconfig-paths/register ./node_modules/typeorm/cli-ts-node-commonjs.js",
+    "migration:show": "pnpm run typeorm migration:show -d src/app/infrastructure/data/database/data-source.ts",
+    "migration:run": "pnpm run typeorm migration:run -d src/app/infrastructure/data/database/data-source.ts",
+    "migration:revert": "pnpm run typeorm migration:revert -d src/app/infrastructure/data/database/data-source.ts",
+    "migration:generate": "pnpm run typeorm migration:generate -d src/app/infrastructure/data/database/data-source.ts",
+    "migration:create": "pnpm run typeorm migration:create"
   },
   "engines": {
     "node": ">=18.0.0",
