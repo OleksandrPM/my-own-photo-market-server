@@ -17,3 +17,5 @@ export interface CookieOptions {
 }
 
 export type CookiesConfigMap = Record<CookieName, CookieOptions>;
+
+export type RequestCookies = Partial<Record<CookieName, string>>;

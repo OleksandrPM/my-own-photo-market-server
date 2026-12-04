@@ -3,6 +3,7 @@ import { CookieName, CookiesConfigMap } from './cookie.types';
 import { Injectable } from '@nestjs/common';
 import { PathBuilderService } from 'src/app/common/api/path-builder/path-builder.service';
 import { apiRoutes } from 'src/app/common/api/api.routes';
+import { TOKEN_CONFIG } from '../token/token.config';
 
 @Injectable()
 export class CookieConfigService {
@@ -13,13 +14,13 @@ export class CookieConfigService {
       [CookieName.CSRF_TOKEN]: {
         httpOnly: false,
         path: '/',
-        maxAge: toMs.hours(1),
+        maxAge: TOKEN_CONFIG.csrf.ttl,
       },
 
       [CookieName.REFRESH_TOKEN]: {
         httpOnly: true,
         path: this.pathBuilder.getApiPath(apiRoutes.AUTH.BASE),
-        maxAge: toMs.days(30),
+        maxAge: TOKEN_CONFIG.refresh.ttl,
       },
 
       [CookieName.DEVICE_ID]: {
