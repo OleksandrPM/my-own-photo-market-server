@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { CookieService } from 'src/app/system/cookie/cookie.service';
 import { TokenManagerService } from 'src/app/system/token/token-manager.service';
 import { CookieName } from 'src/app/system/cookie/cookie.types';
+import { DeviceId } from 'src/types';
 
 @Injectable()
 export class InitCookiesMiddleware implements NestMiddleware {
@@ -17,15 +18,20 @@ export class InitCookiesMiddleware implements NestMiddleware {
 
     // 1. Device ID
     if (!deviceId) {
-      deviceId = randomUUID();
+      deviceId = randomUUID() as DeviceId;
+
       this.cookieService.setCookie(res, CookieName.DEVICE_ID, deviceId);
+
       req.cookies[CookieName.DEVICE_ID] = deviceId;
     }
 
     // 2. CSRF
     const csrfCookie = req.cookies?.[CookieName.CSRF_TOKEN];
 
-    if (!csrfCookie) {
+    if (
+      !csrfCookie ||
+      !this.tokenService.validateCsrfToken(csrfCookie, deviceId)
+    ) {
       const csrfToken = this.tokenService.generateCsrfToken(deviceId);
 
       this.cookieService.setCookie(res, CookieName.CSRF_TOKEN, csrfToken);
