@@ -1,55 +1,72 @@
 import { toMs } from 'src/app/common/utils';
-import { TokenConfigMap, TokenType, UniquenessType } from './token.types';
+import { TokenType } from './token.types';
 
-export const TOKEN_CONFIG: TokenConfigMap = {
+type TokenConfigSchema = {
+  ttl: number;
+  requiresUserAssociation: boolean;
+  requiresDeviceId: boolean;
+  requiresSessionId: boolean;
+};
+
+type TokenConfigMapContract = Record<TokenType, TokenConfigSchema>;
+
+export const TOKEN_CONFIG = {
+  [TokenType.CSRF]: {
+    ttl: toMs.hours(1),
+    requiresUserAssociation: false,
+    requiresDeviceId: false,
+    requiresSessionId: false,
+  },
+
   [TokenType.ACCESS]: {
     ttl: toMs.minutes(15),
+    requiresUserAssociation: true,
+    requiresDeviceId: false,
+    requiresSessionId: false,
   },
   [TokenType.REFRESH]: {
     ttl: toMs.days(30),
-    uniqueness: UniquenessType.PER_DEVICE,
+    requiresUserAssociation: true,
     requiresDeviceId: true,
     requiresSessionId: false,
-    requiresUserAssociation: true,
   },
 
   [TokenType.INITIAL_SETUP]: {
     ttl: toMs.minutes(15),
-    uniqueness: UniquenessType.SINGLE,
+    requiresUserAssociation: false,
     requiresDeviceId: true,
     requiresSessionId: true,
-    requiresUserAssociation: false,
   },
 
   [TokenType.EMAIL_CONFIRMATION]: {
     ttl: toMs.minutes(15),
-    uniqueness: UniquenessType.SINGLE,
+    requiresUserAssociation: true,
     requiresDeviceId: false,
     requiresSessionId: false,
-    requiresUserAssociation: true,
   },
 
   [TokenType.EMAIL_CHANGE]: {
     ttl: toMs.minutes(15),
-    uniqueness: UniquenessType.SINGLE,
+    requiresUserAssociation: true,
     requiresDeviceId: false,
     requiresSessionId: false,
-    requiresUserAssociation: true,
   },
 
   [TokenType.PASSWORD_RESET]: {
     ttl: toMs.minutes(15),
-    uniqueness: UniquenessType.SINGLE,
+    requiresUserAssociation: true,
     requiresDeviceId: false,
     requiresSessionId: false,
-    requiresUserAssociation: true,
   },
 
   [TokenType.TWO_FA]: {
     ttl: toMs.minutes(5),
-    uniqueness: UniquenessType.SINGLE,
+    requiresUserAssociation: true,
     requiresDeviceId: true,
     requiresSessionId: false,
-    requiresUserAssociation: true,
   },
-};
+} as const satisfies TokenConfigMapContract;
+
+export type TokenConfigMap = typeof TOKEN_CONFIG;
+
+export type TokenConfig<T extends TokenType> = TokenConfigMap[T];

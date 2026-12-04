@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { DeviceId } from 'src/types';
 
 @Injectable()
 export class CsrfTokenService {
@@ -20,11 +21,11 @@ export class CsrfTokenService {
     return secret;
   }
 
-  private buildMessage(deviceId: string, randomValue: string): string {
+  private buildMessage(deviceId: DeviceId, randomValue: string): string {
     return `${deviceId.length}!${deviceId}!${randomValue.length}!${randomValue}`;
   }
 
-  private calculateHmac(deviceId: string, randomValue: string): string {
+  private calculateHmac(deviceId: DeviceId, randomValue: string): string {
     const secret = this.getSecret();
 
     return createHmac('sha256', secret)
@@ -32,11 +33,7 @@ export class CsrfTokenService {
       .digest('hex');
   }
 
-  generateCsrfToken(deviceId: string): string {
-    if (!deviceId) {
-      throw new Error('Device ID is required for CSRF token generation');
-    }
-
+  generateCsrfToken(deviceId: DeviceId): string {
     const randomValue = randomBytes(
       CsrfTokenService.RANDOM_BYTES_LENGTH,
     ).toString('hex');
@@ -46,7 +43,7 @@ export class CsrfTokenService {
     return `${hmac}${CsrfTokenService.TOKEN_SEPARATOR}${randomValue}`;
   }
 
-  validateCsrfToken(token: string, deviceId: string): boolean {
+  validateCsrfToken(token: string, deviceId: DeviceId): boolean {
     if (!token || !deviceId) {
       return false;
     }

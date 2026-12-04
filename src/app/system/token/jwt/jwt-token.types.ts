@@ -1,6 +1,7 @@
+import { UserId } from 'src/types';
 import { TokenType } from '../token.types';
 
 export type AccessJwtPayload = {
-  sub: number;
+  sub: UserId;
   type: TokenType.ACCESS;
 };

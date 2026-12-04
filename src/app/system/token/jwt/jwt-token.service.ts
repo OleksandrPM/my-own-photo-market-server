@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { AccessJwtPayload } from './jwt-payload.types';
-import { TokenType } from '../token.types';
 import { TOKEN_CONFIG } from '../token.config';
+import { AccessJwtPayload } from './jwt-token.types';
+import { UserId } from 'src/types';
+import { TokenType } from '../token.types';
+import { msToSeconds } from 'src/app/common/utils';
 
 @Injectable()
 export class JwtTokenService {
@@ -12,14 +14,21 @@ export class JwtTokenService {
     private readonly configService: ConfigService,
   ) {}
 
-  getAccessSecret(): string {
+  private getAccessSecret(): string {
     return this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
   }
 
-  signAccessToken(payload: AccessJwtPayload): string {
+  private signAccessToken(payload: AccessJwtPayload): string {
     return this.jwtService.sign(payload, {
       secret: this.getAccessSecret(),
-      expiresIn: TOKEN_CONFIG[TokenType.ACCESS].ttl / 1000,
+      expiresIn: msToSeconds(TOKEN_CONFIG[TokenType.ACCESS].ttl),
+    });
+  }
+
+  generateAccessToken(userId: UserId): string {
+    return this.signAccessToken({
+      sub: userId,
+      type: TokenType.ACCESS,
     });
   }
 

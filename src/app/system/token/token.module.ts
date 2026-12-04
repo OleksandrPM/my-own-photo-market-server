@@ -1,17 +1,16 @@
 import { Module } from '@nestjs/common';
-import { TokenService } from './token.service';
 import { JwtModule } from '@nestjs/jwt';
-import { SetupTokenService } from './handlers/setup-token.service';
-import { RefreshTokenService } from './handlers/refresh-token.service';
-import { EmailConfirmTokenService } from './handlers/email-confirm-token.service';
-import { PasswordResetTokenService } from './handlers/password-reset-token.service';
-import { EmailChangeTokenService } from './handlers/email-change-token.service';
-import { TwoFactorAuthTokenService } from './handlers/two-factor-token.service';
 import { TokenManagerService } from './token-manager.service';
 import { TokensDataModule } from 'src/app/infrastructure/data/database/tokens/tokens-data.module';
-import { AccessTokenService } from './handlers/access-token.service';
-import { CsrfTokenService } from './handlers/csrf-token.service';
+import { CsrfTokenService } from './csrf/csrf-token.service';
 import { JwtTokenService } from './jwt/jwt-token.service';
+import { PersistentTokenService } from './persistent/persistent-token.service';
+import { RefreshTokenService } from './persistent/handlers/refresh-token.service';
+import { SetupTokenService } from './persistent/handlers/setup-token.service';
+import { EmailConfirmTokenService } from './persistent/handlers/email-confirm-token.service';
+import { EmailChangeTokenService } from './persistent/handlers/email-change-token.service';
+import { PasswordResetTokenService } from './persistent/handlers/password-reset-token.service';
+import { TwoFactorAuthTokenService } from './persistent/handlers/two-factor-token.service';
 
 @Module({
   imports: [
@@ -21,18 +20,17 @@ import { JwtTokenService } from './jwt/jwt-token.service';
     TokensDataModule,
   ],
   providers: [
-    JwtTokenService,
-    TokenService,
-    TokenManagerService,
     CsrfTokenService,
-    AccessTokenService,
-    SetupTokenService,
+    JwtTokenService,
+    PersistentTokenService,
     RefreshTokenService,
+    SetupTokenService,
     EmailConfirmTokenService,
-    PasswordResetTokenService,
     EmailChangeTokenService,
+    PasswordResetTokenService,
     TwoFactorAuthTokenService,
+    TokenManagerService,
   ],
-  exports: [JwtTokenService, TokenManagerService],
+  exports: [TokenManagerService],
 })
 export class TokenModule {}
