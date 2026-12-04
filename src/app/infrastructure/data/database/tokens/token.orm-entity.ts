@@ -5,11 +5,13 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-
-import { TokenType } from 'src/app/system/token/token.types';
-import type { PersistentTokenType } from 'src/app/system/token/token.types';
-import { TokenPayload } from 'src/app/system/token/token.payload';
 import { TABLES } from '../database.constants';
+import {
+  TokenType,
+  PersistentTokenType,
+} from 'src/app/system/token/token.types';
+import { PersistentTokenState } from 'src/app/system/token/persistent/persistent-token.types';
+import type { PersistentTokenPayload } from 'src/app/system/token/persistent/persistent-token.definitions';
 
 @Entity(TABLES.TOKENS)
 @Index(`${TABLES.TOKENS}_user_id_idx`, ['userId'])
@@ -32,62 +34,64 @@ import { TABLES } from '../database.constants';
   },
 )
 @Index(`${TABLES.TOKENS}_revoked_at_idx`, ['revokedAt'])
-export class TokenOrmEntity {
+export class TokenOrmEntity<
+  T extends PersistentTokenType = PersistentTokenType,
+> implements PersistentTokenState<T> {
   @PrimaryGeneratedColumn()
-  id!: number;
+  id!: PersistentTokenState<T>['id'];
 
   @Column({
     type: 'enum',
     enum: TokenType,
   })
-  type!: PersistentTokenType;
+  type!: T;
 
   @Column({
     name: 'token_hash',
     type: 'text',
   })
-  tokenHash!: string;
+  tokenHash!: PersistentTokenState<T>['tokenHash'];
 
   @Column({
     name: 'user_id',
     type: 'int',
     nullable: true,
   })
-  userId!: number | null;
+  userId!: PersistentTokenState<T>['userId'];
 
   @Column({
     name: 'device_id',
     type: 'text',
     nullable: true,
   })
-  deviceId!: string | null;
+  deviceId!: PersistentTokenState<T>['deviceId'];
 
   @Column({
     name: 'session_id',
     type: 'uuid',
     nullable: true,
   })
-  sessionId!: string | null;
+  sessionId!: PersistentTokenState<T>['sessionId'];
 
   @Column({
     type: 'jsonb',
     nullable: true,
   })
-  payload!: TokenPayload | null;
+  payload!: PersistentTokenPayload<T>;
 
   @CreateDateColumn({ name: 'created_at' })
-  createdAt!: Date;
+  createdAt!: PersistentTokenState<T>['createdAt'];
 
   @Column({
     name: 'expires_at',
     type: 'timestamptz',
   })
-  expiresAt!: Date;
+  expiresAt!: PersistentTokenState<T>['expiresAt'];
 
   @Column({
     name: 'revoked_at',
     type: 'timestamptz',
     nullable: true,
   })
-  revokedAt!: Date | null;
+  revokedAt!: PersistentTokenState<T>['revokedAt'];
 }

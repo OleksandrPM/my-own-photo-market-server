@@ -1,15 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Raw, Repository } from 'typeorm';
+import { DeepPartial, IsNull, Raw, Repository } from 'typeorm';
 import { DbConnectionName } from '../database.constants';
 import { TokenOrmEntity } from './token.orm-entity';
-import { TokenPayload } from 'src/app/system/token/token.payload';
 import {
-  TokenFindManyOptions,
-  TokenFindOneOptions,
-  TokenPatch,
-  TokenWhere,
+  TokenOrmFindManyOptions,
+  TokenOrmFindOneOptions,
+  TokenOrmPatch,
+  TokenOrmWhere,
 } from './tokens-data.types';
+import { PersistentTokenType } from 'src/app/system/token/token.types';
+import {
+  PersistentTokenState,
+  PersistentTokenWhere,
+} from 'src/app/system/token/persistent/persistent-token.types';
 
 @Injectable()
 export class TokensRepository {
@@ -21,100 +25,118 @@ export class TokensRepository {
     private readonly editor: Repository<TokenOrmEntity>,
   ) {}
 
-  // ---------- helpers ----------
+  private toOrmWhere(where: PersistentTokenWhere): TokenOrmWhere {
+    return where as TokenOrmWhere;
+  }
 
-  private activeWhere(where: TokenWhere): TokenWhere {
+  private buildActiveOrmWhere(where: PersistentTokenWhere): TokenOrmWhere {
     return {
-      ...where,
+      ...this.toOrmWhere(where),
       revokedAt: IsNull(),
       expiresAt: Raw((alias) => `${alias} > NOW()`),
     };
   }
 
-  // ---------- Write methods ----------
-
-  create(payload: Partial<TokenOrmEntity>) {
-    return this.editor.create(payload);
+  create<T extends PersistentTokenType>(
+    data: DeepPartial<PersistentTokenState<T>>,
+  ) {
+    return this.editor.create(data);
   }
 
-  save(entity: TokenOrmEntity) {
+  save<T extends PersistentTokenType>(entity: PersistentTokenState<T>) {
     return this.editor.save(entity);
   }
 
-  // ---------- Read methods ----------
-
-  findById(id: number, options?: TokenFindOneOptions) {
-    return this.reader.findOne({ where: { id }, ...options });
-  }
-
-  findOne(where: TokenWhere, options?: TokenFindOneOptions) {
-    return this.reader.findOne({ where, ...options });
-  }
-
-  findMany(where: TokenWhere, options?: TokenFindManyOptions) {
-    return this.reader.find({ where, ...options });
-  }
-
-  findActiveMany(where: TokenWhere, options?: TokenFindManyOptions) {
-    return this.reader.find({
-      where: this.activeWhere(where),
-      ...options,
-    });
-  }
-
-  findActiveOne(where: TokenWhere, options?: TokenFindOneOptions) {
+  findOne(where: PersistentTokenWhere, options?: TokenOrmFindOneOptions) {
     return this.reader.findOne({
-      where: this.activeWhere(where),
+      where: this.toOrmWhere(where),
       ...options,
     });
   }
 
-  // ---------- Update methods ----------
-
-  updateById(id: number, patch: TokenPatch) {
-    return this.editor.update({ id }, patch);
+  findLatest(where: PersistentTokenWhere) {
+    return this.reader.findOne({
+      where: this.toOrmWhere(where),
+      order: {
+        createdAt: 'DESC',
+      },
+    });
   }
 
-  updateWhere(where: TokenWhere, patch: TokenPatch) {
-    return this.editor.update(where, patch);
+  findById(id: number) {
+    return this.reader.findOneBy({ id });
   }
 
-  updatePayloadById(id: number, payload: TokenPayload | null) {
-    return this.editor.update({ id }, { payload });
+  findMany(where: PersistentTokenWhere, options?: TokenOrmFindManyOptions) {
+    return this.reader.find({
+      where: this.toOrmWhere(where),
+      ...options,
+    });
   }
 
-  updatePayloadWhere(where: TokenWhere, payload: TokenPayload | null) {
-    return this.editor.update(where, { payload });
+  findOneActive(where: PersistentTokenWhere) {
+    return this.reader.findOne({
+      where: this.buildActiveOrmWhere(where),
+    });
   }
 
-  updateActivePayloadById(id: number, payload: TokenPayload | null) {
-    return this.editor.update({ id, revokedAt: IsNull() }, { payload });
+  findLatestActive(where: PersistentTokenWhere) {
+    return this.reader.findOne({
+      where: this.buildActiveOrmWhere(where),
+      order: {
+        createdAt: 'DESC',
+      },
+    });
   }
 
-  updateActivePayloadWhere(where: TokenWhere, payload: TokenPayload | null) {
-    return this.editor.update({ ...where, revokedAt: IsNull() }, { payload });
+  findManyActive(where: PersistentTokenWhere) {
+    return this.reader.find({
+      where: this.buildActiveOrmWhere(where),
+    });
+  }
+
+  update(where: PersistentTokenWhere, patch: TokenOrmPatch) {
+    return this.editor.update(this.toOrmWhere(where), patch);
+  }
+
+  async updateActive(where: PersistentTokenWhere, patch: TokenOrmPatch) {
+    return this.editor.update(this.buildActiveOrmWhere(where), patch);
   }
 
   async mergePayloadById(id: number, payloadPatch: Record<string, unknown>) {
-    await this.editor
+    return this.editor
       .createQueryBuilder()
       .update(TokenOrmEntity)
       .set({
         payload: () => `COALESCE(payload, '{}'::jsonb) || :patch::jsonb`,
       })
       .where('id = :id', { id })
-      .andWhere('revoked_at IS NULL')
       .setParameter('patch', JSON.stringify(payloadPatch))
       .execute();
   }
 
-  // ---------- Revoke methods ----------
+  async rotate(
+    id: number,
+    previousHash: string,
+    newHash: string,
+    expiresAt: Date,
+  ): Promise<TokenOrmEntity | null> {
+    const result = await this.editor
+      .createQueryBuilder()
+      .update(TokenOrmEntity)
+      .set({
+        tokenHash: newHash,
+        expiresAt,
+      })
+      .where('id = :id', { id })
+      .andWhere('token_hash = :previousHash', {
+        previousHash,
+      })
+      .andWhere('revoked_at IS NULL')
+      .andWhere('expires_at > NOW()')
+      .returning('*')
+      .execute();
 
-  revokeById(id: number, revokedAt = new Date()) {
-    return this.editor.update({ id, revokedAt: IsNull() }, { revokedAt });
-  }
-
-  revokeWhere(where: TokenWhere, revokedAt = new Date()) {
-    return this.editor.update({ ...where, revokedAt: IsNull() }, { revokedAt });
+    return result.raw[0] ?? null;
   }
 }

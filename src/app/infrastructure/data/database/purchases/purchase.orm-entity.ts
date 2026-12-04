@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { TABLES } from '../database.constants';
+import type { UserId } from 'src/types';
 
 @Entity(TABLES.PURCHASES)
 @Index(`${TABLES.PURCHASES}_user_id_idx`, ['userId'])
@@ -20,7 +21,7 @@ export class PurchaseOrmEntity {
   id!: number;
 
   @Column({ name: 'user_id', type: 'int' })
-  userId!: number;
+  userId!: UserId;
 
   @Column({ name: 'image_id', type: 'int' })
   imageId!: number;

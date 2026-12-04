@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DbConnectionName } from '../database.constants';
 import { CartOrmEntity } from './cart.orm-entity';
+import { SessionId, UserId } from 'src/types/identifiers.types';
 
 @Injectable()
 export class CartsRepository {
@@ -20,21 +21,21 @@ export class CartsRepository {
     return this.reader.findOneBy({ id });
   }
 
-  findByUserId(userId: number): Promise<CartOrmEntity | null> {
+  findByUserId(userId: UserId): Promise<CartOrmEntity | null> {
     return this.reader.findOneBy({ userId });
   }
 
-  findBySessionId(sessionId: string): Promise<CartOrmEntity | null> {
+  findBySessionId(sessionId: SessionId): Promise<CartOrmEntity | null> {
     return this.reader.findOneBy({ sessionId });
   }
 
   // ---------- Write ----------
 
-  createForUser(userId: number): CartOrmEntity {
+  createForUser(userId: UserId): CartOrmEntity {
     return this.editor.create({ userId });
   }
 
-  createForSession(sessionId: string): CartOrmEntity {
+  createForSession(sessionId: SessionId): CartOrmEntity {
     return this.editor.create({ sessionId });
   }
 
@@ -46,7 +47,7 @@ export class CartsRepository {
     return this.editor.delete({ id });
   }
 
-  deleteByUserId(userId: number) {
+  deleteByUserId(userId: UserId) {
     return this.editor.delete({ userId });
   }
 }

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DbConnectionName } from '../database.constants';
 import { PurchaseOrmEntity } from './purchase.orm-entity';
+import { UserId } from 'src/types';
 
 @Injectable()
 export class PurchasesRepository {
@@ -20,7 +21,7 @@ export class PurchasesRepository {
     return this.reader.findOneBy({ id });
   }
 
-  findByUserId(userId: number): Promise<PurchaseOrmEntity[]> {
+  findByUserId(userId: UserId): Promise<PurchaseOrmEntity[]> {
     return this.reader.find({
       where: { userId },
       order: { purchasedAt: 'DESC' },
@@ -39,13 +40,13 @@ export class PurchasesRepository {
    * Uses composite unique index (userId,imageId) efficiently.
    */
   findByUserAndImage(
-    userId: number,
+    userId: UserId,
     imageId: number,
   ): Promise<PurchaseOrmEntity | null> {
     return this.reader.findOneBy({ userId, imageId });
   }
 
-  existsByUserAndImage(userId: number, imageId: number): Promise<boolean> {
+  existsByUserAndImage(userId: UserId, imageId: number): Promise<boolean> {
     return this.reader.exists({ where: { userId, imageId } });
   }
 

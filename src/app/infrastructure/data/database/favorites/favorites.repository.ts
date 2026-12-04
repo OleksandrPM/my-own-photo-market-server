@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DbConnectionName } from '../database.constants';
 import { FavoriteOrmEntity } from './favorite.orm-entity';
+import { UserId } from 'src/types/identifiers.types';
 
 @Injectable()
 export class FavoritesRepository {
@@ -16,7 +17,7 @@ export class FavoritesRepository {
 
   // ---------- Read ----------
 
-  findByUserId(userId: number): Promise<FavoriteOrmEntity[]> {
+  findByUserId(userId: UserId): Promise<FavoriteOrmEntity[]> {
     return this.reader.find({
       where: { userId },
       order: { addedAt: 'DESC' },
@@ -30,17 +31,17 @@ export class FavoritesRepository {
     });
   }
 
-  findOne(userId: number, imageId: number): Promise<FavoriteOrmEntity | null> {
+  findOne(userId: UserId, imageId: number): Promise<FavoriteOrmEntity | null> {
     return this.reader.findOneBy({ userId, imageId });
   }
 
-  exists(userId: number, imageId: number): Promise<boolean> {
+  exists(userId: UserId, imageId: number): Promise<boolean> {
     return this.reader.exists({ where: { userId, imageId } });
   }
 
   // ---------- Write ----------
 
-  create(userId: number, imageId: number): FavoriteOrmEntity {
+  create(userId: UserId, imageId: number): FavoriteOrmEntity {
     return this.editor.create({ userId, imageId });
   }
 
@@ -48,11 +49,11 @@ export class FavoritesRepository {
     return this.editor.save(entity);
   }
 
-  delete(userId: number, imageId: number) {
+  delete(userId: UserId, imageId: number) {
     return this.editor.delete({ userId, imageId });
   }
 
-  deleteAllByUserId(userId: number) {
+  deleteAllByUserId(userId: UserId) {
     return this.editor.delete({ userId });
   }
 }

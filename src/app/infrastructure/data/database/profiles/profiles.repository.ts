@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { DbConnectionName } from '../database.constants';
 import { ProfileOrmEntity } from './profile.orm-entity';
 import { UserRole } from 'src/app/product/profile/profile.types';
+import { UserId } from 'src/types';
 
 @Injectable()
 export class ProfilesRepository {
@@ -21,7 +22,7 @@ export class ProfilesRepository {
     return this.reader.find();
   }
 
-  findById(id: number) {
+  findById(id: UserId) {
     return this.reader.findOneBy({ id });
   }
 
@@ -58,11 +59,11 @@ export class ProfilesRepository {
     return this.editor.save(user);
   }
 
-  update(id: number, payload: Partial<ProfileOrmEntity>) {
+  update(id: UserId, payload: Partial<ProfileOrmEntity>) {
     return this.editor.update(id, payload);
   }
 
-  delete(id: number) {
+  delete(id: UserId) {
     return this.editor.delete(id);
   }
 }

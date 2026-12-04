@@ -7,6 +7,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { TABLES } from '../database.constants';
+import { SessionId, UserId } from 'src/types/';
 
 @Entity(TABLES.CARTS)
 @Index(`${TABLES.CARTS}_user_id_idx`, ['userId'])
@@ -19,13 +20,13 @@ export class CartOrmEntity {
    * Registered user cart (nullable for guest carts)
    */
   @Column({ name: 'user_id', type: 'int', nullable: true })
-  userId!: number | null;
+  userId!: UserId | null;
 
   /**
    * Guest cart identifier (cookie / session-based)
    */
   @Column({ name: 'session_id', type: 'text', nullable: true })
-  sessionId!: string | null;
+  sessionId!: SessionId | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

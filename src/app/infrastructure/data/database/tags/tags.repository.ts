@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { DbConnectionName } from '../database.constants';
 import { TagOrmEntity } from './tag.orm-entity';
+import { CreateTagProps, TagState } from 'src/app/product/tag/tag.types';
 
 @Injectable()
 export class TagsRepository {
@@ -20,59 +21,82 @@ export class TagsRepository {
     return this.reader.find();
   }
 
-  findById(id: number): Promise<TagOrmEntity | null> {
+  findById(id: TagState['id']): Promise<TagOrmEntity | null> {
     return this.reader.findOneBy({ id });
   }
 
-  findByName(name: string): Promise<TagOrmEntity | null> {
+  findByName(name: TagState['name']): Promise<TagOrmEntity | null> {
     return this.reader.findOneBy({ name });
   }
 
-  existsByName(name: string): Promise<boolean> {
+  existsByName(name: TagState['name']): Promise<boolean> {
     return this.reader.exists({ where: { name } });
+  }
+
+  async findExistingNames(
+    names: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    if (names.length === 0) {
+      return new Set();
+    }
+
+    const tags = await this.reader.find({
+      select: {
+        name: true,
+      },
+      where: {
+        name: In(names),
+      },
+    });
+
+    return new Set(tags.map((tag) => tag.name));
   }
 
   // ---------- Write ----------
 
-  create(payload: Pick<TagOrmEntity, 'name'>): TagOrmEntity {
-    return this.editor.create(payload);
+  create(props: CreateTagProps): TagOrmEntity {
+    return this.editor.create({ name: props.name });
+  }
+
+  async createMany(
+    names: readonly TagState['name'][],
+  ): Promise<TagOrmEntity[]> {
+    if (names.length === 0) {
+      return [];
+    }
+
+    await this.editor
+      .createQueryBuilder()
+      .insert()
+      .into(TagOrmEntity)
+      .values(names.map((name) => ({ name })))
+      .orIgnore()
+      .execute();
+
+    return this.editor.find({
+      where: {
+        name: In(names),
+      },
+    });
   }
 
   save(tag: TagOrmEntity): Promise<TagOrmEntity> {
     return this.editor.save(tag);
   }
 
-  updateById(id: number, name: string) {
-    return this.editor.update({ id }, { name });
+  updateById(id: TagState['id'], newName: TagState['name']) {
+    return this.editor.update({ id }, { name: newName });
   }
 
-  updateByName(oldName: string, newName: string) {
+  updateByName(oldName: string, newName: TagState['name']) {
     return this.editor.update({ name: oldName }, { name: newName });
   }
 
-  deleteById(id: number) {
+  deleteById(id: TagState['id']) {
     return this.editor.delete({ id });
   }
 
-  deleteByName(name: string) {
+  deleteByName(name: TagState['name']) {
     return this.editor.delete({ name });
-  }
-
-  async createMany(names: string[]): Promise<TagOrmEntity[]> {
-    const uniqueNames = [...new Set(names)];
-
-    // WRITE (editor connection)
-    await this.editor
-      .createQueryBuilder()
-      .insert()
-      .into(TagOrmEntity)
-      .values(uniqueNames.map((name) => ({ name })))
-      .orIgnore()
-      .execute();
-
-    // READ (reader connection)
-    return this.reader.find({
-      where: { name: In(uniqueNames) },
-    });
   }
 }

@@ -8,6 +8,7 @@ const commonConfig = (config: ConfigService) => ({
   host: config.getOrThrow<string>('DB_HOST'),
   port: Number(config.getOrThrow('DB_PORT')),
   database: config.getOrThrow<string>('DB_NAME'),
+  schema: 'public',
   synchronize: false,
 });
 
@@ -41,14 +42,7 @@ export const migrationConfig = (
   config: ConfigService,
 ): PostgresConnectionOptions => ({
   ...commonConfig(config),
-  schema: 'public',
   ...credentials(config, 'DB_OWNER', 'DB_OWNER_PASSWORD'),
-  entities: [
-    'src/**/*.orm-entity.ts',
-    // 'dist/**/*.orm-entity.js'
-  ],
-  migrations: [
-    'src/**/migrations/*.ts',
-    // 'dist/**/migrations/*.js'
-  ],
+  entities: ['src/**/*.orm-entity.ts', 'dist/**/*.orm-entity.js'],
+  migrations: ['src/**/migrations/*.ts', 'dist/**/migrations/*.js'],
 });

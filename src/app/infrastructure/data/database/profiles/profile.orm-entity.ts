@@ -1,12 +1,13 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { UserRole } from 'src/app/product/profile/profile.types';
+import { ProfileState, UserRole } from 'src/app/product/profile/profile.types';
 import { TABLES } from '../database.constants';
 
 @Entity(TABLES.PROFILES)
@@ -14,17 +15,17 @@ import { TABLES } from '../database.constants';
   unique: true,
   where: `"deleted_at" IS NULL`,
 })
-export class ProfileOrmEntity {
+export class ProfileOrmEntity implements ProfileState {
   @PrimaryGeneratedColumn()
-  id!: number;
+  id!: ProfileState['id'];
 
   @Column({
     type: 'citext',
   })
-  email!: string;
+  email!: ProfileState['email'];
 
   @Column({ type: 'text', nullable: true, default: null })
-  username!: string | null;
+  username!: ProfileState['username'];
 
   @Column({
     name: 'password_hash',
@@ -38,26 +39,25 @@ export class ProfileOrmEntity {
     enum: UserRole,
     default: UserRole.USER,
   })
-  role!: UserRole;
+  role!: ProfileState['role'];
 
   @Column({
     name: 'is_verified',
     type: 'boolean',
     default: false,
   })
-  isVerified!: boolean;
+  isVerified!: ProfileState['isVerified'];
 
-  @Column({
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt!: ProfileState['createdAt'];
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt!: ProfileState['updatedAt'];
+
+  @DeleteDateColumn({
     name: 'deleted_at',
     type: 'timestamp with time zone',
     nullable: true,
-    default: null,
   })
-  deletedAt!: Date | null;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt!: Date;
-
-  @UpdateDateColumn({ name: 'updated_at' })
-  updatedAt!: Date;
+  deletedAt!: ProfileState['deletedAt'];
 }
