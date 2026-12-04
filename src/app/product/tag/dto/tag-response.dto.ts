@@ -14,14 +14,10 @@ export class TagResponseDto {
   })
   name!: string;
 
-  static fromEntity(tag: TagEntity): TagResponseDto {
-    return {
-      id: tag.id,
-      name: tag.name,
-    };
-  }
-
-  static fromEntities(tags: readonly TagEntity[]): TagResponseDto[] {
-    return tags.map((tag) => TagResponseDto.fromEntity(tag));
+  static fromEntity(entity: TagEntity): TagResponseDto {
+    return Object.assign(new TagResponseDto(), {
+      id: entity.id,
+      name: entity.name,
+    });
   }
 }

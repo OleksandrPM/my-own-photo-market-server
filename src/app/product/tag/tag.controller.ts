@@ -42,7 +42,7 @@ export class TagController {
   async getAllTags(): Promise<TagResponseDto[]> {
     const tags = await this.tagService.getAll();
 
-    return TagResponseDto.fromEntities(tags);
+    return tags.map(TagResponseDto.fromEntity);
   }
 
   @Get(apiRoutes.TAGS.ID)
@@ -88,7 +88,7 @@ export class TagController {
 
   @Post()
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create new tags' })
+  @ApiOperation({ summary: 'Create new tag' })
   @ApiBody({
     type: CreateTagDto,
     isArray: true,
@@ -100,10 +100,8 @@ export class TagController {
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
   })
-  async createTags(@Body() newTags: CreateTagDto[]): Promise<TagResponseDto[]> {
-    const tags = await this.tagService.createMany(newTags);
-
-    return TagResponseDto.fromEntities(tags);
+  async createTags(@Body() newTag: CreateTagDto): Promise<TagResponseDto> {
+    return this.tagService.create(newTag);
   }
 
   @Patch(apiRoutes.TAGS.ID)
@@ -167,10 +165,6 @@ export class TagController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<TagResponseDto> {
     const tag = await this.tagService.removeById(id);
-
-    if (!tag) {
-      throw new NotFoundException(`Tag with id ${id} not found`);
-    }
 
     return TagResponseDto.fromEntity(tag);
   }

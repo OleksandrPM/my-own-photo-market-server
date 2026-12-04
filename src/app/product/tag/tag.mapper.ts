@@ -3,16 +3,18 @@ import { TagEntity } from './entities/tag.entity';
 
 export class TagMapper {
   static toDomain(orm: TagOrmEntity): TagEntity {
-    return TagEntity.create({
+    return TagEntity.fromState({
       id: orm.id,
       name: orm.name,
     });
   }
 
   static toOrm(entity: TagEntity): TagOrmEntity {
-    return {
-      id: entity.id,
-      name: entity.name,
-    } as TagOrmEntity;
+    const orm = new TagOrmEntity();
+
+    orm.id = entity.id;
+    orm.name = entity.name;
+
+    return orm;
   }
 }
