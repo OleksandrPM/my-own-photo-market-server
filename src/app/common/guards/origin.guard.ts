@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
-import { ERROR_CODES } from 'src/types/error.types';
+import { COMMON_ERROR_CODES } from '../error/common-error-codes';
 
 @Injectable()
 export class OriginGuard implements CanActivate {
@@ -49,7 +49,7 @@ export class OriginGuard implements CanActivate {
     }
 
     throw new ForbiddenException({
-      code: ERROR_CODES.FORBIDDEN,
+      code: COMMON_ERROR_CODES.FORBIDDEN,
       message: 'Access denied',
     });
   }
