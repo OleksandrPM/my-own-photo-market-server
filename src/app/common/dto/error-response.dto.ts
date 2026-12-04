@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { ErrorCode } from 'src/types/error.types';
+import type { ErrorCode } from 'src/app/common/error/error.types';
 
 export class ErrorResponseDto {
   @ApiProperty({ example: 401 })
