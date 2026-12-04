@@ -5,12 +5,16 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { StorageConfigurationError } from '../errors/storage-configuration.error';
-import { StorageInvalidKeyError } from '../errors/storage-invalidkey.error';
+import { StorageInvalidKeyError } from '../errors/storage-invalid-key.error';
 import { StorageUploadFailedError } from '../errors/storage-upload-failed.error';
 import { StorageObjectNotFoundError } from '../errors/storage-object-not-found.error';
+import { StorageDeleteFailedError } from '../errors/storage-delete-failed.error';
+import { StorageSignedUrlFailedError } from '../errors/storage-signed-url-failed.error';
+import { StorageGetFailedError } from '../errors/storage-get-failed.error';
 
 @Injectable()
 export class R2Service {
@@ -47,14 +51,22 @@ export class R2Service {
     });
   }
 
+  private validateKey(key: string): void {
+    if (!key || key.includes('..')) {
+      throw new StorageInvalidKeyError(key);
+    }
+  }
+
+  private isObjectNotFound(error: unknown): boolean {
+    return error instanceof S3ServiceException && error.name === 'NoSuchKey';
+  }
+
   async uploadObject(
     key: string,
     body: Buffer | Uint8Array | string,
     contentType: string,
   ): Promise<string> {
-    if (!key || key.includes('..')) {
-      throw new StorageInvalidKeyError(key);
-    }
+    this.validateKey(key);
 
     try {
       await this.client.send(
@@ -74,6 +86,8 @@ export class R2Service {
   }
 
   async getObject(key: string) {
+    this.validateKey(key);
+
     try {
       const res = await this.client.send(
         new GetObjectCommand({
@@ -87,35 +101,64 @@ export class R2Service {
         contentType: res.ContentType,
         contentLength: res.ContentLength,
       };
-    } catch (error) {
-      throw new StorageObjectNotFoundError(key, { cause: error });
+    } catch (cause) {
+      if (this.isObjectNotFound(cause)) {
+        throw new StorageObjectNotFoundError(key, { cause });
+      }
+
+      throw new StorageGetFailedError({
+        key,
+        cause,
+      });
     }
   }
 
   async deleteObject(key: string): Promise<string> {
-    await this.client.send(
-      new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-      }),
-    );
+    this.validateKey(key);
 
-    return key;
+    try {
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+        }),
+      );
+
+      return key;
+    } catch (cause) {
+      throw new StorageDeleteFailedError({
+        key,
+        cause,
+      });
+    }
   }
 
   async createSignedUrl(
     key: string,
     expiresInSeconds: number,
   ): Promise<string> {
-    const command = new GetObjectCommand({
-      Bucket: this.bucket,
-      Key: key,
-    });
+    this.validateKey(key);
 
-    return getSignedUrl(this.client, command, { expiresIn: expiresInSeconds });
+    try {
+      const command = new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+      });
+
+      return await getSignedUrl(this.client, command, {
+        expiresIn: expiresInSeconds,
+      });
+    } catch (cause) {
+      throw new StorageSignedUrlFailedError({
+        key,
+        cause,
+      });
+    }
   }
 
   getPublicUrl(key: string): string {
+    this.validateKey(key);
+
     return `${this.cdnBaseUrl}/${key}`;
   }
 }
