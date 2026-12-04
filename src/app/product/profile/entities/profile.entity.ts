@@ -1,20 +1,9 @@
-import { UserRole } from '../profile.types';
-
-export interface ProfileProps {
-  id: number;
-  email: string;
-  username: string | null;
-  role: UserRole;
-  isVerified: boolean;
-  deletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import { ProfileState } from '../profile.types';
 
 export class ProfileEntity {
-  private constructor(private readonly props: ProfileProps) {}
+  private constructor(private readonly state: ProfileState) {}
 
-  static create(props: ProfileProps): ProfileEntity {
+  static create(props: ProfileState): ProfileEntity {
     if (!props.email) {
       throw new Error('Profile email is required');
     }
@@ -22,57 +11,57 @@ export class ProfileEntity {
     return new ProfileEntity(props);
   }
 
-  get id(): number {
-    return this.props.id;
+  get id() {
+    return this.state.id;
   }
 
-  get email(): string {
-    return this.props.email;
+  get email() {
+    return this.state.email;
   }
 
-  get username(): string | null {
-    return this.props.username;
+  get username() {
+    return this.state.username;
   }
 
-  get role(): UserRole {
-    return this.props.role;
+  get role() {
+    return this.state.role;
   }
 
-  get isVerified(): boolean {
-    return this.props.isVerified;
+  get isVerified() {
+    return this.state.isVerified;
   }
 
-  get deletedAt(): Date | null {
-    return this.props.deletedAt;
+  get deletedAt() {
+    return this.state.deletedAt;
   }
 
-  get createdAt(): Date {
-    return this.props.createdAt;
+  get createdAt() {
+    return this.state.createdAt;
   }
 
-  get updatedAt(): Date {
-    return this.props.updatedAt;
+  get updatedAt() {
+    return this.state.updatedAt;
   }
 
-  verify(): ProfileEntity {
-    if (this.props.isVerified) {
+  verify() {
+    if (this.state.isVerified) {
       return this;
     }
 
     return ProfileEntity.create({
-      ...this.props,
+      ...this.state,
       isVerified: true,
     });
   }
 
-  changeUsername(username: string | null): ProfileEntity {
+  changeUsername(username: string | null) {
     return ProfileEntity.create({
-      ...this.props,
+      ...this.state,
       username,
     });
   }
 
-  toJSON(): ProfileProps {
-    return { ...this.props };
+  toJSON(): ProfileState {
+    return { ...this.state };
   }
 }
