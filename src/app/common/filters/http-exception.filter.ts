@@ -8,20 +8,23 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import {
-  ERROR_CODES,
-  ErrorCode,
+  CommonErrorCode,
+  ErrorPayload,
+  ErrorResponse,
   HttpErrorResponse,
-  PostgresErrorCode,
-} from 'src/types/error.types';
+} from 'src/app/common/error/error.types';
 import { QueryFailedError } from 'typeorm';
+import { DomainError } from '../error/domain-error';
+import { COMMON_ERROR_CODES } from '../error/common-error-codes';
+import { DatabaseError } from 'src/app/infrastructure/data/database/errors/database.error';
 
-export const HTTP_STATUS_TO_ERROR_CODE: Partial<Record<number, ErrorCode>> = {
-  [HttpStatus.BAD_REQUEST]: ERROR_CODES.BAD_REQUEST,
-  [HttpStatus.UNAUTHORIZED]: ERROR_CODES.UNAUTHORIZED,
-  [HttpStatus.FORBIDDEN]: ERROR_CODES.FORBIDDEN,
-  [HttpStatus.NOT_FOUND]: ERROR_CODES.NOT_FOUND,
-  [HttpStatus.CONFLICT]: ERROR_CODES.CONFLICT,
-  [HttpStatus.INTERNAL_SERVER_ERROR]: ERROR_CODES.INTERNAL_ERROR,
+const HTTP_STATUS_TO_ERROR_CODE: Partial<Record<number, CommonErrorCode>> = {
+  [HttpStatus.BAD_REQUEST]: COMMON_ERROR_CODES.BAD_REQUEST,
+  [HttpStatus.UNAUTHORIZED]: COMMON_ERROR_CODES.UNAUTHORIZED,
+  [HttpStatus.FORBIDDEN]: COMMON_ERROR_CODES.FORBIDDEN,
+  [HttpStatus.NOT_FOUND]: COMMON_ERROR_CODES.NOT_FOUND,
+  [HttpStatus.CONFLICT]: COMMON_ERROR_CODES.CONFLICT,
+  [HttpStatus.INTERNAL_SERVER_ERROR]: COMMON_ERROR_CODES.INTERNAL_ERROR,
 };
 
 const DEFAULT_ERROR_MESSAGE = 'Something went wrong';
@@ -31,67 +34,7 @@ const DEFAULT_FALLBACK_MESSAGE = 'Unexpected error';
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
 
-  private readonly errorCodeSet = new Set(Object.values(ERROR_CODES));
-
-  private isErrorCode(value: unknown): value is ErrorCode {
-    return (
-      typeof value === 'string' && this.errorCodeSet.has(value as ErrorCode)
-    );
-  }
-
-  private getPostgresPayload(exception: QueryFailedError): {
-    status: number;
-    message: string;
-    code: ErrorCode;
-  } {
-    const driverError = exception.driverError as {
-      code?: string;
-      column?: string;
-    };
-
-    switch (driverError.code) {
-      case PostgresErrorCode.UniqueViolation:
-        return {
-          status: HttpStatus.CONFLICT,
-          message: 'Resource already exists',
-          code: ERROR_CODES.CONFLICT,
-        };
-
-      case PostgresErrorCode.ForeignKeyViolation:
-        return {
-          status: HttpStatus.BAD_REQUEST,
-          message: 'Invalid reference',
-          code: ERROR_CODES.BAD_REQUEST,
-        };
-
-      case PostgresErrorCode.NotNullViolation:
-        return {
-          status: HttpStatus.BAD_REQUEST,
-          message: `${driverError.column} cannot be null`,
-          code: ERROR_CODES.BAD_REQUEST,
-        };
-
-      case PostgresErrorCode.CheckViolation:
-        return {
-          status: HttpStatus.BAD_REQUEST,
-          message: 'Constraint validation failed',
-          code: ERROR_CODES.VALIDATION_ERROR,
-        };
-
-      default:
-        return {
-          status: HttpStatus.INTERNAL_SERVER_ERROR,
-          message: DEFAULT_ERROR_MESSAGE,
-          code: ERROR_CODES.INTERNAL_ERROR,
-        };
-    }
-  }
-
-  private getHttpPayload(exception: HttpException): {
-    status: number;
-    message: string;
-    code: ErrorCode;
-  } {
+  private getHttpPayload(exception: HttpException): ErrorPayload {
     const status = exception.getStatus();
     const response = exception.getResponse();
 
@@ -99,13 +42,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
       const r = response as HttpErrorResponse;
 
       return {
+        status,
         message: Array.isArray(r.message)
           ? (r.message[0] ?? DEFAULT_FALLBACK_MESSAGE)
           : (r.message ?? DEFAULT_FALLBACK_MESSAGE),
-        code: this.isErrorCode(r.code)
-          ? r.code
-          : (HTTP_STATUS_TO_ERROR_CODE[status] ?? ERROR_CODES.INTERNAL_ERROR),
-        status,
+        code:
+          typeof r.code === 'string'
+            ? r.code
+            : (HTTP_STATUS_TO_ERROR_CODE[status] ??
+              COMMON_ERROR_CODES.INTERNAL_ERROR),
       };
     }
 
@@ -113,7 +58,26 @@ export class HttpExceptionFilter implements ExceptionFilter {
       status,
       message:
         typeof response === 'string' ? response : DEFAULT_FALLBACK_MESSAGE,
-      code: HTTP_STATUS_TO_ERROR_CODE[status] ?? ERROR_CODES.INTERNAL_ERROR,
+      code:
+        HTTP_STATUS_TO_ERROR_CODE[status] ?? COMMON_ERROR_CODES.INTERNAL_ERROR,
+    };
+  }
+
+  private getPostgresPayload(exception: QueryFailedError): ErrorPayload {
+    const dbError = DatabaseError.fromTypeOrmError(exception);
+
+    return {
+      status: dbError.status,
+      message: dbError.message,
+      code: dbError.code,
+    };
+  }
+
+  private getDomainPayload(exception: DomainError): ErrorPayload {
+    return {
+      status: exception.status,
+      message: exception.message,
+      code: exception.code,
     };
   }
 
@@ -123,37 +87,41 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();
 
-    let status: number;
-    let message: string;
-    let code: ErrorCode;
+    let payload: ErrorPayload;
 
-    if (exception instanceof QueryFailedError) {
-      ({ status, message, code } = this.getPostgresPayload(exception));
+    if (exception instanceof DomainError) {
+      payload = this.getDomainPayload(exception);
+    } else if (exception instanceof QueryFailedError) {
+      payload = this.getPostgresPayload(exception);
     } else if (exception instanceof HttpException) {
-      ({ status, message, code } = this.getHttpPayload(exception));
+      payload = this.getHttpPayload(exception);
     } else {
-      status = HttpStatus.INTERNAL_SERVER_ERROR;
-      message = DEFAULT_ERROR_MESSAGE;
-      code = ERROR_CODES.INTERNAL_ERROR;
+      payload = {
+        status: HttpStatus.INTERNAL_SERVER_ERROR,
+        message: DEFAULT_ERROR_MESSAGE,
+        code: COMMON_ERROR_CODES.INTERNAL_ERROR,
+      };
     }
 
-    if (status >= 500) {
+    if (payload.status >= 500) {
       this.logger.error(
-        `${request.method} ${request.url} - ${status} ${message}`,
+        `${request.method} ${request.url} - ${payload.status} ${payload.message}`,
         exception instanceof Error ? exception.stack : undefined,
       );
     } else {
       this.logger.warn(
-        `${request.method} ${request.url} - ${status} ${message}`,
+        `${request.method} ${request.url} - ${payload.status} ${payload.message}`,
       );
     }
 
-    response.status(status).json({
-      statusCode: status,
-      code,
-      message,
+    const errorResponse: ErrorResponse = {
+      statusCode: payload.status,
+      code: payload.code,
+      message: payload.message,
       path: request.url,
       timestamp: new Date().toISOString(),
-    });
+    };
+
+    response.status(payload.status).json(errorResponse);
   }
 }
