@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   S3Client,
@@ -12,7 +7,10 @@ import {
   DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { ERROR_CODES } from 'src/types/error.types';
+import { StorageConfigurationError } from '../errors/storage-configuration.error';
+import { StorageInvalidKeyError } from '../errors/storage-invalidkey.error';
+import { StorageUploadFailedError } from '../errors/storage-upload-failed.error';
+import { StorageObjectNotFoundError } from '../errors/storage-object-not-found.error';
 
 @Injectable()
 export class R2Service {
@@ -34,7 +32,7 @@ export class R2Service {
       !bucket ||
       !cdnBaseUrl
     ) {
-      throw new Error('Storage service is not configured properly');
+      throw new StorageConfigurationError();
     }
 
     this.bucket = bucket;
@@ -55,10 +53,7 @@ export class R2Service {
     contentType: string,
   ): Promise<string> {
     if (!key || key.includes('..')) {
-      throw new BadRequestException({
-        code: ERROR_CODES.BAD_REQUEST,
-        message: 'Invalid object key',
-      });
+      throw new StorageInvalidKeyError(key);
     }
 
     try {
@@ -73,11 +68,8 @@ export class R2Service {
       );
 
       return key;
-    } catch {
-      throw new InternalServerErrorException({
-        code: ERROR_CODES.INTERNAL_ERROR,
-        message: 'Failed to upload object',
-      });
+    } catch (error) {
+      throw new StorageUploadFailedError({ key, cause: error });
     }
   }
 
@@ -96,10 +88,7 @@ export class R2Service {
         contentLength: res.ContentLength,
       };
     } catch (error) {
-      throw new NotFoundException({
-        code: ERROR_CODES.NOT_FOUND,
-        message: 'Object not found',
-      });
+      throw new StorageObjectNotFoundError(key, { cause: error });
     }
   }
 
