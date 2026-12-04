@@ -1,21 +1,11 @@
-import {
-  createParamDecorator,
-  ExecutionContext,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { Request } from 'express';
 import { CookieName } from 'src/app/system/cookie/cookie.types';
 
 export const Cookie = createParamDecorator(
-  (cookieName: CookieName, context: ExecutionContext): string => {
+  (cookieName: CookieName, context: ExecutionContext) => {
     const request = context.switchToHttp().getRequest<Request>();
 
-    const value = request.cookies[cookieName];
-
-    if (!value) {
-      throw new UnauthorizedException(`${cookieName} cookie not found`);
-    }
-
-    return value;
+    return request.cookies[cookieName];
   },
 );
