@@ -6,13 +6,14 @@ import {
   HttpStatus,
   Post,
   Query,
+  Req,
   Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   ApiBody,
   ApiConsumes,
@@ -20,7 +21,6 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-  getSchemaPath,
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -37,8 +37,9 @@ import { CurrentUser } from 'src/app/common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from './auth.types';
 import { Cookie } from 'src/app/common/decorators/cookie.decorator';
 import { LogoutResponseDto } from './dto/logout-response.dto';
+import type { DeviceId } from 'src/types';
 
-@ApiTags('auth')
+@ApiTags(apiRoutes.AUTH.BASE)
 @Controller()
 export class AuthController {
   constructor(
@@ -81,9 +82,9 @@ export class AuthController {
   @ApiCreatedResponse({ type: AuthResponseDto })
   @UseInterceptors(FileInterceptor('avatar'))
   async register(
-    @UploadedFile() avatar: Express.Multer.File | undefined,
     @Body() dto: RegisterDto,
-    @Cookie(CookieName.DEVICE_ID) deviceId: string,
+    @UploadedFile() avatar: Express.Multer.File | undefined,
+    @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
     const { response, refreshToken } = await this.authService.signUp(
@@ -104,7 +105,7 @@ export class AuthController {
   @ApiOkResponse({ type: AuthResponseDto })
   async login(
     @Body() dto: LoginDto,
-    @Cookie(CookieName.DEVICE_ID) deviceId: string,
+    @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
     const { response, refreshToken } = await this.authService.signIn(
@@ -135,21 +136,20 @@ export class AuthController {
     @Cookie(CookieName.REFRESH_TOKEN)
     refreshToken: string,
     @Cookie(CookieName.DEVICE_ID)
-    deviceId: string,
+    deviceId: DeviceId,
     @Res({ passthrough: true })
     res: Response,
   ): Promise<RefreshResponseDto> {
-    const { accessToken, refreshToken: newRefreshToken } =
-      await this.authService.refresh(refreshToken, deviceId);
+    const response = await this.authService.refresh(refreshToken, deviceId);
 
     this.cookieService.setCookie(
       res,
       CookieName.REFRESH_TOKEN,
-      newRefreshToken,
+      response.refreshToken,
     );
 
     return {
-      accessToken,
+      accessToken: response.accessToken,
     };
   }
 
@@ -170,11 +170,12 @@ export class AuthController {
     @Cookie(CookieName.REFRESH_TOKEN)
     refreshToken: string,
     @Cookie(CookieName.DEVICE_ID)
-    deviceId: string,
+    deviceId: DeviceId,
+    @CurrentUser() user: AuthenticatedUser,
     @Res({ passthrough: true })
     res: Response,
   ): Promise<LogoutResponseDto> {
-    await this.authService.logout(refreshToken, deviceId);
+    await this.authService.logout(refreshToken, user.id, deviceId);
 
     this.cookieService.clearCookie(res, CookieName.REFRESH_TOKEN);
 
@@ -183,5 +184,18 @@ export class AuthController {
     return {
       isLoggedOut: true,
     };
+  }
+
+  // Clear cookies
+  @Get('clear')
+  clearCookies(
+    @Req() req: Request,
+    @Res({ passthrough: true })
+    res: Response,
+  ) {
+    console.log('Clearing cookies');
+    console.log(req.cookies);
+
+    // this.cookieService.clearCookie(res, CookieName.DEVICE_ID);
   }
 }

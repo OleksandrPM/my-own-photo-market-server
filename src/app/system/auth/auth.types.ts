@@ -18,3 +18,7 @@ export interface AuthenticatedUser {
   role: UserRole;
   isVerified: ProfileEntity['isVerified'];
 }
+
+export interface AuthenticatedRequest extends Request {
+  user: AuthenticatedUser;
+}

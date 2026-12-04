@@ -1,3 +1,5 @@
+import { UserId } from 'src/types';
+
 export class LogoutDto {
-  userId!: number;
+  userId!: UserId;
 }

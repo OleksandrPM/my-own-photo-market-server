@@ -4,7 +4,6 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import { verifyPassword } from '../../common/utils/password.utils';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenManagerService } from '../token/token-manager.service';
@@ -17,7 +16,7 @@ import { ProfilePresenter } from 'src/app/product/profile/profile.presenter';
 import { WarningCollector } from 'src/app/common/warning/warning.collector';
 import { VerifyEmailResponseDto } from './dto/verify-email-response.dto';
 import { MeResponseDto } from './dto/me-response.dto';
-import { ProfileMapper } from 'src/app/product/profile/profile.mapper';
+import { DeviceId, UserId } from 'src/types';
 
 @Injectable()
 export class AuthService {
@@ -33,7 +32,7 @@ export class AuthService {
 
   private async issueAuthResult(
     profile: ProfileEntity,
-    deviceId: string,
+    deviceId: DeviceId,
     warningCollector: WarningCollector = new WarningCollector(),
   ): Promise<AuthResult> {
     const profileDto = await this.profilePresenter.toDto(profile);
@@ -57,25 +56,28 @@ export class AuthService {
 
   async signUp(
     dto: RegisterDto,
-    deviceId: string,
+    deviceId: DeviceId,
     avatar?: Express.Multer.File,
   ): Promise<AuthResult> {
     const warningCollector = new WarningCollector();
-    const profile = await this.profileService.createUserProfile(dto, avatar);
+    const profile = await this.profileService.create(dto, { avatar });
 
     if (!profile) {
       throw new InternalServerErrorException('Profiile creation failed');
     }
 
-    const { encodedToken: confirmationToken, tokenRecord } =
-      await this.tokenService.createEmailConfirmationToken(profile.id);
+    const { encodedToken: confirmationToken, token } =
+      await this.tokenService.createEmailConfirmationToken(
+        profile.id,
+        profile.email,
+      );
 
     // Send confirmation email
     try {
       await this.emailService.sendConfirmationEmail(
         profile,
         confirmationToken,
-        tokenRecord.expiresAt,
+        token.expiresAt,
       );
     } catch (e) {
       this.logger.warn(
@@ -92,32 +94,19 @@ export class AuthService {
 
   async signIn(
     { email, password }: LoginDto,
-    deviceId: string,
+    deviceId: DeviceId,
   ): Promise<AuthResult> {
-    const profileOrm =
-      await this.profileService.getByEmailWithPasswordHash(email);
-
-    if (!profileOrm) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    const isPasswordValid = await verifyPassword(
-      profileOrm.passwordHash,
+    const profile = await this.profileService.getByEmailWithPassword(
+      email,
       password,
     );
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    const profile = ProfileMapper.toDomain(profileOrm);
 
     return this.issueAuthResult(profile, deviceId);
   }
 
-  async verifyEmail(token: string): Promise<VerifyEmailResponseDto> {
+  async verifyEmail(encodedToken: string): Promise<VerifyEmailResponseDto> {
     const tokenRecord =
-      await this.tokenService.validateEmailConfirmationToken(token);
+      await this.tokenService.validateEmailConfirmationToken(encodedToken);
 
     if (!tokenRecord.userId) {
       throw new UnauthorizedException('Invalid token');
@@ -131,7 +120,7 @@ export class AuthService {
 
     // already verified → idempotent return
     if (profile.isVerified) {
-      await this.tokenService.revokeTokenById(tokenRecord.id).catch(() => {});
+      await this.tokenService.revokeById(tokenRecord.id).catch(() => {});
 
       const profileDto = await this.profilePresenter.toDto(profile);
 
@@ -144,7 +133,7 @@ export class AuthService {
     );
 
     // revoke token after successful verification
-    await this.tokenService.revokeTokenById(tokenRecord.id);
+    await this.tokenService.revokeById(tokenRecord.id);
 
     const profileDto = await this.profilePresenter.toDto(updatedProfile);
 
@@ -152,15 +141,15 @@ export class AuthService {
   }
 
   async refresh(
-    refreshToken: string,
-    deviceId: string,
+    encodedRefreshToken: string,
+    deviceId: DeviceId,
   ): Promise<RefreshResult> {
-    const tokenRecord = await this.tokenService.validateRefreshToken(
-      refreshToken,
+    const token = await this.tokenService.getActiveRefreshToken(
+      encodedRefreshToken,
       deviceId,
     );
 
-    const profile = await this.profileService.findById(tokenRecord.userId);
+    const profile = await this.profileService.findById(token.userId);
 
     if (!profile) {
       throw new UnauthorizedException('User not found');
@@ -168,16 +157,18 @@ export class AuthService {
 
     // Issue new tokens
     const accessToken = this.tokenService.generateAccessToken(profile.id);
-    const { encodedToken: newRefreshToken } =
-      await this.tokenService.createRefreshToken(profile.id, deviceId);
 
-    // Revoke old refresh token
-    await this.tokenService.revokeTokenById(tokenRecord.id);
+    const { encodedToken: newRefreshToken } =
+      await this.tokenService.rotateRefreshToken(
+        encodedRefreshToken,
+        profile.id,
+        deviceId,
+      );
 
     return { accessToken, refreshToken: newRefreshToken };
   }
 
-  async getMe(userId: ProfileEntity['id']): Promise<MeResponseDto> {
+  async getMe(userId: UserId): Promise<MeResponseDto> {
     const profile = await this.profileService.findById(userId);
 
     if (!profile) {
@@ -189,14 +180,19 @@ export class AuthService {
     return { profile: profileDto };
   }
 
-  async logout(refreshToken: string, deviceId: string): Promise<void> {
+  async logout(
+    encodedRefreshToken: string,
+    userId: UserId,
+    deviceId: DeviceId,
+  ): Promise<void> {
     try {
       const tokenRecord = await this.tokenService.validateRefreshToken(
-        refreshToken,
+        encodedRefreshToken,
+        userId,
         deviceId,
       );
 
-      await this.tokenService.revokeTokenById(tokenRecord.id);
+      await this.tokenService.revokeById(tokenRecord.id);
     } catch {
       // logout must always succeed
     }
