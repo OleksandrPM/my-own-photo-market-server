@@ -1,3 +1,3 @@
-export class SetupCreatedminResponseDto {
+export class SetupCreateAdminResponseDto {
   isAdminCreated!: boolean;
 }

@@ -4,7 +4,6 @@ import {
   Get,
   Post,
   Query,
-  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -14,14 +13,16 @@ import { SetupAdminDto } from './dto/setup-admin.dto';
 import { apiRoutes } from 'src/app/common/api/api.routes';
 import { SetupVerifyEmailDto } from './dto/setup-verify-email.dto';
 import { CookieService } from '../cookie/cookie.service';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { SetupIsEnabledResponseDto } from './dto/setup-is-enabled-response.dto';
 import { CookieName } from '../cookie/cookie.types';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SetupStatusResponseDto } from './dto/setup-status-response.dto';
-import { SetupCreatedminResponseDto } from './dto/setup-create-admin-response.dto';
+import { SetupCreateAdminResponseDto } from './dto/setup-create-admin-response.dto';
+import { Cookie } from 'src/app/common/decorators/cookie.decorator';
+import type { DeviceId, SessionId } from 'src/types';
 
-@ApiTags('setup')
+@ApiTags(apiRoutes.SETUP.BASE)
 @Controller()
 export class SetupController {
   constructor(
@@ -58,11 +59,15 @@ export class SetupController {
     description: 'Setup email sent successfully',
   })
   async verifyEmail(
+    @Body() { email }: SetupVerifyEmailDto,
+    @Cookie(CookieName.DEVICE_ID)
+    deviceId: DeviceId,
     @Res({ passthrough: true }) res: Response,
-    @Body() dto: SetupVerifyEmailDto,
   ) {
-    const { message, sessionId } =
-      await this.setupService.verifyOwnerEmail(dto);
+    const { message, sessionId } = await this.setupService.verifyOwnerEmail(
+      email,
+      deviceId,
+    );
 
     this.cookieService.setCookie(res, CookieName.SETUP_SESSION_ID, sessionId);
 
@@ -73,6 +78,8 @@ export class SetupController {
   @UseGuards(SetupEnabledGuard)
   @Get(apiRoutes.SETUP.CONFIRM_EMAIL)
   async confirmEmail(@Query('token') token: string) {
+    console.log('CONFIRM_EMAIL' + token);
+
     const response = await this.setupService.confirmOwnerEmail(token);
 
     return response;
@@ -80,18 +87,26 @@ export class SetupController {
 
   // Frontend polls for confirmation status
   @UseGuards(SetupEnabledGuard)
-  @Get(apiRoutes.SETUP.STATUS)
+  @Post(apiRoutes.SETUP.STATUS)
   async getSetupStatus(
-    @Req() req: Request,
+    @Body() { email }: { email: string },
+    @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
+    @Cookie(CookieName.SETUP_SESSION_ID) sessionId: SessionId,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SetupStatusResponseDto> {
+    console.log('STATUS');
+
+    console.log('Owner email from body ' + email);
+
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
 
-    const sessionId = req.cookies?.[CookieName.SETUP_SESSION_ID];
-
-    const response = await this.setupService.getStatus(sessionId);
+    const response = await this.setupService.getStatus(
+      email,
+      deviceId,
+      sessionId,
+    );
 
     return response;
   }
@@ -100,12 +115,15 @@ export class SetupController {
   @UseGuards(SetupEnabledGuard)
   @Post(apiRoutes.SETUP.INITIAL_ADMIN)
   async createAdmin(
-    @Req() req: Request,
     @Body() dto: SetupAdminDto,
-  ): Promise<SetupCreatedminResponseDto> {
-    const sessionId = req.cookies?.[CookieName.SETUP_SESSION_ID];
-
-    const response = await this.setupService.createInitialAdmin(dto, sessionId);
+    @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
+    @Cookie(CookieName.SETUP_SESSION_ID) sessionId: SessionId,
+  ): Promise<SetupCreateAdminResponseDto> {
+    const response = await this.setupService.createInitialAdmin(
+      dto,
+      deviceId,
+      sessionId,
+    );
 
     return response;
   }
