@@ -19,3 +19,23 @@ export interface CookieOptions {
 export type CookiesConfigMap = Record<CookieName, CookieOptions>;
 
 export type RequestCookies = Partial<Record<CookieName, string>>;
+
+interface BaseCookieAction<TName extends CookieName = CookieName> {
+  name: TName;
+  options: CookieOptions;
+}
+
+export interface SetCookieAction<
+  TName extends CookieName = CookieName,
+> extends BaseCookieAction<TName> {
+  type: 'set';
+  value: string;
+}
+
+export interface ClearCookieAction<
+  TName extends CookieName = CookieName,
+> extends BaseCookieAction<TName> {
+  type: 'clear';
+}
+
+export type CookieAction = SetCookieAction | ClearCookieAction;

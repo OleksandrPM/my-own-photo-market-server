@@ -6,14 +6,11 @@ import {
   HttpStatus,
   Post,
   Query,
-  Req,
-  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Request, Response } from 'express';
 import {
   ApiBody,
   ApiConsumes,
@@ -38,8 +35,11 @@ import type { AuthenticatedUser } from './auth.types';
 import { Cookie } from 'src/app/common/decorators/cookie.decorator';
 import { LogoutResponseDto } from './dto/logout-response.dto';
 import type { DeviceId } from 'src/types';
+import { CookieInterceptor } from '../cookie/cookie.interceptor';
+import type { CookieResponse } from '../cookie/cookie.interceptor';
 
 @ApiTags(apiRoutes.AUTH.BASE)
+@UseInterceptors(CookieInterceptor)
 @Controller()
 export class AuthController {
   constructor(
@@ -85,17 +85,8 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @UploadedFile() avatar: Express.Multer.File | undefined,
     @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<AuthResponseDto> {
-    const { response, refreshToken } = await this.authService.signUp(
-      dto,
-      deviceId,
-      avatar,
-    );
-
-    this.cookieService.setCookie(res, CookieName.REFRESH_TOKEN, refreshToken);
-
-    return response;
+  ): Promise<CookieResponse<AuthResponseDto>> {
+    return this.authService.signUp(dto, deviceId, avatar);
   }
 
   @Post(apiRoutes.AUTH.LOGIN)
@@ -106,16 +97,8 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<AuthResponseDto> {
-    const { response, refreshToken } = await this.authService.signIn(
-      dto,
-      deviceId,
-    );
-
-    this.cookieService.setCookie(res, CookieName.REFRESH_TOKEN, refreshToken);
-
-    return response;
+  ): Promise<CookieResponse<AuthResponseDto>> {
+    return this.authService.signIn(dto, deviceId);
   }
 
   @Get(apiRoutes.AUTH.VERIFY_EMAIL)
@@ -137,20 +120,8 @@ export class AuthController {
     refreshToken: string,
     @Cookie(CookieName.DEVICE_ID)
     deviceId: DeviceId,
-    @Res({ passthrough: true })
-    res: Response,
-  ): Promise<RefreshResponseDto> {
-    const response = await this.authService.refresh(refreshToken, deviceId);
-
-    this.cookieService.setCookie(
-      res,
-      CookieName.REFRESH_TOKEN,
-      response.refreshToken,
-    );
-
-    return {
-      accessToken: response.accessToken,
-    };
+  ): Promise<CookieResponse<RefreshResponseDto>> {
+    return this.authService.refresh(refreshToken, deviceId);
   }
 
   @Get(apiRoutes.AUTH.ME)
@@ -172,30 +143,20 @@ export class AuthController {
     @Cookie(CookieName.DEVICE_ID)
     deviceId: DeviceId,
     @CurrentUser() user: AuthenticatedUser,
-    @Res({ passthrough: true })
-    res: Response,
-  ): Promise<LogoutResponseDto> {
-    await this.authService.logout(refreshToken, user.id, deviceId);
-
-    this.cookieService.clearCookie(res, CookieName.REFRESH_TOKEN);
-
-    this.cookieService.clearCookie(res, CookieName.CSRF_TOKEN);
-
-    return {
-      isLoggedOut: true,
-    };
+  ): Promise<CookieResponse<LogoutResponseDto>> {
+    return this.authService.logout(refreshToken, user.id, deviceId);
   }
 
-  // Clear cookies
+  // Clear cookies, TODO: delete after testing
   @Get('clear')
-  clearCookies(
-    @Req() req: Request,
-    @Res({ passthrough: true })
-    res: Response,
-  ) {
-    console.log('Clearing cookies');
-    console.log(req.cookies);
-
-    // this.cookieService.clearCookie(res, CookieName.DEVICE_ID);
+  clearCookies(): CookieResponse<{ success: boolean }> {
+    return {
+      data: { success: true },
+      cookies: [
+        this.cookieService.buildClearCookie(CookieName.DEVICE_ID),
+        this.cookieService.buildClearCookie(CookieName.REFRESH_TOKEN),
+        this.cookieService.buildClearCookie(CookieName.CSRF_TOKEN),
+      ],
+    };
   }
 }

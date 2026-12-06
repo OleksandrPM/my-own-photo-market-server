@@ -6,13 +6,13 @@ import {
   Query,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { SetupService } from './setup.service';
 import { SetupEnabledGuard } from './guards/setup-enabled.guard';
 import { SetupAdminDto } from './dto/setup-admin.dto';
 import { apiRoutes } from 'src/app/common/api/api.routes';
 import { SetupVerifyEmailDto } from './dto/setup-verify-email.dto';
-import { CookieService } from '../cookie/cookie.service';
 import type { Response } from 'express';
 import { SetupIsEnabledResponseDto } from './dto/setup-is-enabled-response.dto';
 import { CookieName } from '../cookie/cookie.types';
@@ -21,14 +21,16 @@ import { SetupStatusResponseDto } from './dto/setup-status-response.dto';
 import { SetupCreateAdminResponseDto } from './dto/setup-create-admin-response.dto';
 import { Cookie } from 'src/app/common/decorators/cookie.decorator';
 import type { DeviceId, SessionId } from 'src/types';
+import {
+  CookieInterceptor,
+  CookieResponse,
+} from '../cookie/cookie.interceptor';
 
 @ApiTags(apiRoutes.SETUP.BASE)
+@UseInterceptors(CookieInterceptor)
 @Controller()
 export class SetupController {
-  constructor(
-    private readonly setupService: SetupService,
-    private readonly cookieService: CookieService,
-  ) {}
+  constructor(private readonly setupService: SetupService) {}
 
   // Check if the setup process should be initiated
   @Get(apiRoutes.SETUP.ENABLED)
@@ -39,9 +41,7 @@ export class SetupController {
     example: { isSetupEnabled: true },
   })
   async isSetupEnabled(): Promise<SetupIsEnabledResponseDto> {
-    const response = await this.setupService.isSetupEnabled();
-
-    return response;
+    return await this.setupService.isSetupEnabled();
   }
 
   // Verify owner`s email and send setup token
@@ -62,27 +62,18 @@ export class SetupController {
     @Body() { email }: SetupVerifyEmailDto,
     @Cookie(CookieName.DEVICE_ID)
     deviceId: DeviceId,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { message, sessionId } = await this.setupService.verifyOwnerEmail(
-      email,
-      deviceId,
-    );
-
-    this.cookieService.setCookie(res, CookieName.SETUP_SESSION_ID, sessionId);
-
-    return { message };
+  ): Promise<CookieResponse<{ message: string }>> {
+    return this.setupService.verifyOwnerEmail(email, deviceId);
   }
 
   // Confirm email (clicked from email), verify token and allow to proceed with setup
   @UseGuards(SetupEnabledGuard)
   @Get(apiRoutes.SETUP.CONFIRM_EMAIL)
   async confirmEmail(@Query('token') token: string) {
+    // TODO: delete
     console.log('CONFIRM_EMAIL' + token);
 
-    const response = await this.setupService.confirmOwnerEmail(token);
-
-    return response;
+    return await this.setupService.confirmOwnerEmail(token);
   }
 
   // Frontend polls for confirmation status
@@ -118,7 +109,7 @@ export class SetupController {
     @Body() dto: SetupAdminDto,
     @Cookie(CookieName.DEVICE_ID) deviceId: DeviceId,
     @Cookie(CookieName.SETUP_SESSION_ID) sessionId: SessionId,
-  ): Promise<SetupCreateAdminResponseDto> {
+  ): Promise<CookieResponse<SetupCreateAdminResponseDto>> {
     const response = await this.setupService.createInitialAdmin(
       dto,
       deviceId,

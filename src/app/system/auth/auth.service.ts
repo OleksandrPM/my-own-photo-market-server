@@ -10,13 +10,15 @@ import { TokenManagerService } from '../token/token-manager.service';
 import { ProfileService } from 'src/app/product/profile/profile.service';
 import { ProfileEntity } from 'src/app/product/profile/entities/profile.entity';
 import { EmailManagerService } from '../communication/email/email-manager.service';
-import { AuthResult, RefreshResult } from './auth.types';
+import { AuthResult, LogoutResult, RefreshResult } from './auth.types';
 import { WarningCode, warningService } from 'src/app/common/warning';
 import { ProfilePresenter } from 'src/app/product/profile/profile.presenter';
 import { WarningCollector } from 'src/app/common/warning/warning.collector';
 import { VerifyEmailResponseDto } from './dto/verify-email-response.dto';
 import { MeResponseDto } from './dto/me-response.dto';
 import { DeviceId, UserId } from 'src/types';
+import { CookieService } from '../cookie/cookie.service';
+import { CookieName } from '../cookie/cookie.types';
 
 @Injectable()
 export class AuthService {
@@ -27,6 +29,7 @@ export class AuthService {
     private readonly profileService: ProfileService,
     private readonly profilePresenter: ProfilePresenter,
     private readonly tokenService: TokenManagerService,
+    private readonly cookieService: CookieService,
     private readonly emailService: EmailManagerService,
   ) {}
 
@@ -42,15 +45,19 @@ export class AuthService {
     const { encodedToken: refreshToken } =
       await this.tokenService.createRefreshToken(profile.id, deviceId);
 
+    const cookies = [
+      this.cookieService.buildCookie(CookieName.REFRESH_TOKEN, refreshToken),
+    ];
+
     return {
-      response: {
+      data: {
         profile: profileDto,
         accessToken,
         ...(warningCollector.hasAny()
           ? { warnings: warningCollector.getAll() }
           : {}),
       },
-      refreshToken,
+      cookies,
     };
   }
 
@@ -165,7 +172,11 @@ export class AuthService {
         deviceId,
       );
 
-    return { accessToken, refreshToken: newRefreshToken };
+    const cookies = [
+      this.cookieService.buildCookie(CookieName.REFRESH_TOKEN, newRefreshToken),
+    ];
+
+    return { data: { accessToken }, cookies };
   }
 
   async getMe(userId: UserId): Promise<MeResponseDto> {
@@ -184,7 +195,7 @@ export class AuthService {
     encodedRefreshToken: string,
     userId: UserId,
     deviceId: DeviceId,
-  ): Promise<void> {
+  ): Promise<LogoutResult> {
     try {
       const tokenRecord = await this.tokenService.validateRefreshToken(
         encodedRefreshToken,
@@ -193,8 +204,18 @@ export class AuthService {
       );
 
       await this.tokenService.revokeById(tokenRecord.id);
-    } catch {
-      // logout must always succeed
+    } catch (error) {
+      if (!(error instanceof UnauthorizedException)) {
+        throw error;
+      }
     }
+
+    return {
+      data: { isLoggedOut: true },
+      cookies: [
+        this.cookieService.buildClearCookie(CookieName.REFRESH_TOKEN),
+        this.cookieService.buildClearCookie(CookieName.CSRF_TOKEN),
+      ],
+    };
   }
 }

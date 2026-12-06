@@ -1,7 +1,11 @@
-import { Response } from 'express';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { CookieName, CookieOptions } from './cookie.types';
+import {
+  ClearCookieAction,
+  CookieName,
+  CookieOptions,
+  SetCookieAction,
+} from './cookie.types';
 import { CookieConfigService } from './cookie-config.service';
 
 @Injectable()
@@ -44,23 +48,22 @@ export class CookieService {
     };
   }
 
-  setCookie(res: Response, name: CookieName, value: string): void {
-    const base = this.getBaseOptions();
-    const config = this.cookieConfig.getCookieConfig(name);
-
-    res.cookie(name, value, {
-      ...base,
-      ...config,
-    });
+  getCookieOptions(name: CookieName): CookieOptions {
+    return {
+      ...this.getBaseOptions(),
+      ...this.cookieConfig.getCookieConfig(name),
+    };
   }
 
-  clearCookie(res: Response, name: CookieName): void {
-    const base = this.getBaseOptions();
-    const config = this.cookieConfig.getCookieConfig(name);
+  buildCookie(name: CookieName, value: string): SetCookieAction {
+    return { type: 'set', name, value, options: this.getCookieOptions(name) };
+  }
 
-    res.clearCookie(name, {
-      ...base,
-      ...config,
-    });
+  buildClearCookie(name: CookieName): ClearCookieAction {
+    return {
+      type: 'clear',
+      name,
+      options: this.getCookieOptions(name),
+    };
   }
 }

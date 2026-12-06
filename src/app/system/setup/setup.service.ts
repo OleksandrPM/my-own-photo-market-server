@@ -10,6 +10,10 @@ import { SetupCreateAdminResponseDto } from './dto/setup-create-admin-response.d
 import { TokenType } from '../token/token.types';
 import { randomUUID } from 'crypto';
 import { DeviceId, SessionId } from 'src/types';
+import { CookieAction, CookieName } from '../cookie/cookie.types';
+import { CookieService } from '../cookie/cookie.service';
+import { CookieResponse } from '../cookie/cookie.interceptor';
+import { SetupConfirmEmailResponseDto } from './dto/setup-confirm-email-response.dto';
 
 @Injectable()
 export class SetupService {
@@ -20,6 +24,7 @@ export class SetupService {
     private readonly tokenService: TokenManagerService,
     private readonly profileService: ProfileService,
     private readonly emailService: EmailManagerService,
+    private readonly cookieService: CookieService,
   ) {}
 
   async isSetupEnabled(): Promise<SetupIsEnabledResponseDto> {
@@ -31,7 +36,7 @@ export class SetupService {
   async verifyOwnerEmail(
     email: string,
     deviceId: DeviceId,
-  ): Promise<{ message: string; sessionId: SessionId }> {
+  ): Promise<{ data: { message: string }; cookies: CookieAction[] }> {
     const ownerEmail = this.config.get<string>('OWNER_EMAIL');
 
     // check if OWNER_EMAIL configured
@@ -46,8 +51,8 @@ export class SetupService {
     console.log('Result of revoking setup token ' + result);
 
     const response = {
-      message: `Check your email ${email}`,
-      sessionId: randomUUID() as SessionId,
+      data: { message: `Check your email ${email}` },
+      cookies: [] as CookieAction[],
     };
 
     if (email !== ownerEmail) {
@@ -56,10 +61,12 @@ export class SetupService {
       return response;
     }
 
+    const sessionId = randomUUID() as SessionId;
+
     const { encodedToken, token } = await this.tokenService.createSetupToken(
       ownerEmail,
       deviceId,
-      response.sessionId,
+      sessionId,
     );
 
     await this.emailService.sendSetupConfirmationEmail(
@@ -68,12 +75,16 @@ export class SetupService {
       token.expiresAt,
     );
 
+    response.cookies.push(
+      this.cookieService.buildCookie(CookieName.SETUP_SESSION_ID, sessionId),
+    );
+
     return response;
   }
 
   async confirmOwnerEmail(
     encodedToken: string,
-  ): Promise<{ isConfirmed: boolean }> {
+  ): Promise<SetupConfirmEmailResponseDto> {
     const token =
       await this.tokenService.validateSetupTokenFromEmail(encodedToken);
 
@@ -82,7 +93,7 @@ export class SetupService {
     const updatedToken = await this.tokenService.confirmOwnerEmail(token.id);
 
     return {
-      isConfirmed: updatedToken.payload.isConfirmed,
+      isEmailConfirmed: updatedToken.payload.isConfirmed,
     };
   }
 
@@ -104,7 +115,7 @@ export class SetupService {
     { email, password }: SetupAdminDto,
     deviceId: DeviceId,
     sessionId: SessionId,
-  ): Promise<SetupCreateAdminResponseDto> {
+  ): Promise<CookieResponse<SetupCreateAdminResponseDto>> {
     const {
       id,
       payload: { ownerEmail, isConfirmed },
@@ -121,10 +132,14 @@ export class SetupService {
 
     await this.tokenService.revokeById(id);
 
+    const cookies = [
+      this.cookieService.buildClearCookie(CookieName.SETUP_SESSION_ID),
+    ];
+
     if (profile) {
-      return { isAdminCreated: true };
+      return { data: { isAdminCreated: true }, cookies };
     } else {
-      return { isAdminCreated: false };
+      return { data: { isAdminCreated: false }, cookies };
     }
   }
 }

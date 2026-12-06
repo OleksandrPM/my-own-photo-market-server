@@ -1,15 +1,21 @@
 import { UserRole } from 'src/app/product/profile/profile.types';
 import { AuthResponseDto } from './dto/auth-response.dto';
 import { ProfileEntity } from 'src/app/product/profile/entities/profile.entity';
+import { CookieAction } from '../cookie/cookie.types';
 
 export type AuthResult = {
-  response: AuthResponseDto;
-  refreshToken: string;
+  data: AuthResponseDto;
+  cookies: CookieAction[];
 };
 
 export type RefreshResult = {
-  accessToken: string;
-  refreshToken: string;
+  data: { accessToken: string };
+  cookies: CookieAction[];
+};
+
+export type LogoutResult = {
+  data: { isLoggedOut: boolean };
+  cookies: CookieAction[];
 };
 
 export interface AuthenticatedUser {

@@ -20,7 +20,12 @@ export class InitCookiesMiddleware implements NestMiddleware {
     if (!deviceId) {
       deviceId = randomUUID() as DeviceId;
 
-      this.cookieService.setCookie(res, CookieName.DEVICE_ID, deviceId);
+      const cookie = this.cookieService.buildCookie(
+        CookieName.DEVICE_ID,
+        deviceId,
+      );
+
+      res.cookie(cookie.name, cookie.value, cookie.options);
 
       req.cookies[CookieName.DEVICE_ID] = deviceId;
     }
@@ -34,7 +39,12 @@ export class InitCookiesMiddleware implements NestMiddleware {
     ) {
       const csrfToken = this.tokenService.generateCsrfToken(deviceId);
 
-      this.cookieService.setCookie(res, CookieName.CSRF_TOKEN, csrfToken);
+      const cookie = this.cookieService.buildCookie(
+        CookieName.CSRF_TOKEN,
+        csrfToken,
+      );
+
+      res.cookie(cookie.name, cookie.value, cookie.options);
 
       req.cookies[CookieName.CSRF_TOKEN] = csrfToken;
     }
