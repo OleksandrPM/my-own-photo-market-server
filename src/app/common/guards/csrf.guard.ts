@@ -1,16 +1,12 @@
 import { Request } from 'express';
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { TokenManagerService } from 'src/app/system/token/token-manager.service';
 import { CookieName } from 'src/app/system/cookie/cookie.types';
 import { SKIP_CSRF_KEY } from '../decorators/skip-csrf.decorator';
 import { DeviceId } from 'src/types';
-import { COMMON_ERROR_CODES } from '../error/common-error-codes';
+import { AppError } from '../error/app.error';
+import { ERROR_CODES } from '../error/error.catalog';
 
 @Injectable()
 export class CsrfGuard implements CanActivate {
@@ -31,21 +27,21 @@ export class CsrfGuard implements CanActivate {
     csrfHeader: string,
   ): void {
     if (csrfCookie !== csrfHeader) {
-      throw new ForbiddenException({
-        code: COMMON_ERROR_CODES.FORBIDDEN,
-        message: 'CSRF token mismatch',
-      });
+      throw new AppError(
+        ERROR_CODES.AUTH_INVALID_CSRF_TOKEN,
+        'CSRF token mismatch',
+      );
     }
 
     if (!this.tokenService.validateCsrfToken(csrfHeader, deviceId)) {
-      throw new ForbiddenException({
-        code: COMMON_ERROR_CODES.FORBIDDEN,
-        message: 'Invalid CSRF token',
-      });
+      throw new AppError(
+        ERROR_CODES.AUTH_INVALID_CSRF_TOKEN,
+        'Invalid CSRF token',
+      );
     }
   }
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
 
     const skip = this.reflector.getAllAndOverride<boolean>(SKIP_CSRF_KEY, [
@@ -62,10 +58,10 @@ export class CsrfGuard implements CanActivate {
     const csrfHeader = req.get('x-csrf-token');
 
     if (!deviceId || !csrfCookie || !csrfHeader) {
-      throw new ForbiddenException({
-        code: COMMON_ERROR_CODES.FORBIDDEN,
-        message: 'CSRF token missing',
-      });
+      throw new AppError(
+        ERROR_CODES.AUTH_INVALID_CSRF_TOKEN,
+        'CSRF token missing',
+      );
     }
 
     this.validateCsrf(deviceId, csrfCookie, csrfHeader);

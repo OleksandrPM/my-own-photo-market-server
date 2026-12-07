@@ -7,6 +7,10 @@ import { HttpExceptionFilter } from './app/common/filters/http-exception.filter'
 import cookieParser from 'cookie-parser';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'node:path';
+import { ValidationError } from 'class-validator/types/validation/ValidationError';
+import { ERROR_CODES } from './app/common/error/error.catalog';
+import { AppError } from './app/common/error/app.error';
+import { extractFirstValidationMessage } from './app/common/error/error.utils';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -30,6 +34,10 @@ async function bootstrap() {
       transform: true,
       transformOptions: {
         enableImplicitConversion: true,
+      },
+      exceptionFactory: (errors: ValidationError[]) => {
+        const message = extractFirstValidationMessage(errors);
+        return new AppError(ERROR_CODES.BAD_REQUEST, message);
       },
     }),
   );

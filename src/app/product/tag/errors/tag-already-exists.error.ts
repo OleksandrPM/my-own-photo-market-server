@@ -1,12 +1,8 @@
-import { HttpStatus } from '@nestjs/common';
-import { DomainError } from 'src/app/common/error/domain-error';
-import { TAG_ERROR_CODES, TagErrorCode } from './tag-error-codes';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
-export class TagAlreadyExistsError extends DomainError<TagErrorCode> {
-  readonly status = HttpStatus.CONFLICT;
-  readonly code = TAG_ERROR_CODES.ALREADY_EXISTS;
-
+export class TagAlreadyExistsError extends AppError {
   constructor(tagName: string) {
-    super(`Tag "${tagName}" already exists`);
+    super(ERROR_CODES.TAG_ALREADY_EXISTS, `Tag "${tagName}" already exists`);
   }
 }

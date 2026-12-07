@@ -1,12 +1,7 @@
-import {
-  BadRequestException,
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Request } from 'express';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
 @Injectable()
 export class SelfOnlyGuard implements CanActivate {
@@ -15,19 +10,23 @@ export class SelfOnlyGuard implements CanActivate {
 
     // Check if the user is authenticated
     if (!req.user) {
-      throw new UnauthorizedException('Authentication required');
+      throw new AppError(ERROR_CODES.UNAUTHORIZED, 'Authentication required');
     }
 
-    const targetId = req.params.id ?? req.body.id ?? req.query.id;
+    // Use optional chaining for req.body, as it may be undefined in GET/DELETE requests
+    const targetId = req.params?.id ?? req.body?.id ?? req.query?.id;
 
     // Check if the target ID is provided and matches the authenticated user's ID
     if (!targetId) {
-      throw new BadRequestException('Target user ID missing');
+      throw new AppError(ERROR_CODES.BAD_REQUEST, 'Target user ID is missing');
     }
 
     // Check if the authenticated user is trying to access their own data
     if (String(targetId) !== String(req.user.id)) {
-      throw new ForbiddenException('You can only access your own data');
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'You can only access your own data',
+      );
     }
 
     return true;

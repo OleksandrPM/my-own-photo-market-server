@@ -1,18 +1,14 @@
-import { DomainError } from 'src/app/common/error/domain-error';
-import { TAG_ERROR_CODES, TagErrorCode } from './tag-error-codes';
+import { AppError } from 'src/app/common/error/app.error';
 import { TagState } from '../tag.types';
-import { HttpStatus } from '@nestjs/common';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
 type TagLookup = {
   id?: TagState['id'];
   name?: TagState['name'];
 };
 
-export class TagNotFoundError extends DomainError<TagErrorCode> {
-  readonly status = HttpStatus.NOT_FOUND;
-  readonly code = TAG_ERROR_CODES.NOT_FOUND;
-
-  constructor({ id, name }: TagLookup) {
+export class TagNotFoundError extends AppError {
+  constructor({ id, name }: TagLookup = {}) {
     const details = [
       id !== undefined ? `id=${id}` : null,
       name !== undefined ? `name="${name}"` : null,
@@ -20,6 +16,9 @@ export class TagNotFoundError extends DomainError<TagErrorCode> {
       .filter(Boolean)
       .join(', ');
 
-    super(details ? `Tag not found (${details})` : 'Tag not found');
+    super(
+      ERROR_CODES.TAG_NOT_FOUND,
+      details ? `Tag not found (${details})` : 'Tag not found',
+    );
   }
 }

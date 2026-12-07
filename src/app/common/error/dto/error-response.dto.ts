@@ -1,12 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { ErrorCode } from 'src/app/common/error/error.types';
+import { ERROR_CATALOG, type AppErrorCode } from '../error.catalog';
 
 export class ErrorResponseDto {
-  @ApiProperty({ example: 401 })
+  @ApiProperty({ example: 404 })
   statusCode!: number;
 
-  @ApiProperty({ example: 'USER_NOT_FOUND' })
-  code!: ErrorCode;
+  @ApiProperty({
+    enum: Object.keys(ERROR_CATALOG),
+    enumName: 'AppErrorCode',
+    example: 'USER_NOT_FOUND',
+  })
+  code!: AppErrorCode;
 
   @ApiProperty({ example: 'User not found' })
   message!: string;

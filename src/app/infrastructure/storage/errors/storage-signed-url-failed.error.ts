@@ -1,19 +1,19 @@
-import { DomainError } from 'src/app/common/error/domain-error';
-import { STORAGE_ERROR_CODES, StorageErrorCode } from './storage-error-codes';
-import { HttpStatus } from '@nestjs/common';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
 type Params = {
   key: string;
   cause?: unknown;
 };
 
-export class StorageSignedUrlFailedError extends DomainError<StorageErrorCode> {
-  readonly status = HttpStatus.INTERNAL_SERVER_ERROR;
-  readonly code = STORAGE_ERROR_CODES.SIGNED_URL_FAILED;
-
+export class StorageSignedUrlFailedError extends AppError {
   constructor({ key, cause }: Params) {
-    super(`Failed to create signed URL for storage object "${key}"`, {
-      cause,
-    });
+    super(
+      ERROR_CODES.STORAGE_SIGNED_URL_FAILED,
+      `Failed to create signed URL for storage object "${key}"`,
+      {
+        cause,
+      },
+    );
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -6,6 +6,8 @@ import { ProfileService } from 'src/app/product/profile/profile.service';
 import { TokenType } from '../../token/token.types';
 import { AuthenticatedUser } from '../auth.types';
 import { AccessJwtPayload } from '../../token/jwt/jwt-token.types';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
+import { AppError } from 'src/app/common/error/app.error';
 
 @Injectable()
 export class AccessJwtStrategy extends PassportStrategy(
@@ -25,13 +27,16 @@ export class AccessJwtStrategy extends PassportStrategy(
 
   async validate(payload: AccessJwtPayload): Promise<AuthenticatedUser> {
     if (payload.type !== TokenType.ACCESS) {
-      throw new UnauthorizedException('Invalid authentication token');
+      throw new AppError(ERROR_CODES.UNAUTHORIZED, 'Invalid token type');
     }
 
     const user = await this.profileService.findById(payload.sub);
 
     if (!user || user.deletedAt) {
-      throw new UnauthorizedException('Invalid authentication token');
+      throw new AppError(
+        ERROR_CODES.UNAUTHORIZED,
+        'User not found or deactivated',
+      );
     }
 
     return {

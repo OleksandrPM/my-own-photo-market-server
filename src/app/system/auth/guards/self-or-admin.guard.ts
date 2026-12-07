@@ -1,32 +1,57 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 import { UserRole } from 'src/app/product/profile/profile.types';
 
 @Injectable()
 export class SelfOrAdminGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<{
-      user: { id: number; role: UserRole; email: string };
+      user?: { id: number; role: UserRole; email: string };
       params: { id?: string; email?: string };
     }>();
 
     const user = req.user;
 
-    // If route uses :id
-    if ('id' in req.params) {
-      const paramId = parseInt(req.params.id!, 10);
+    if (!user) {
+      throw new AppError(ERROR_CODES.UNAUTHORIZED, 'Authentication required');
+    }
 
-      if (!Number.isInteger(paramId)) {
-        return false;
+    // If user is admin — immediately allow, but still validate :id below (or rely on ParseIntPipe in the controller)
+    if (req.params.id !== undefined) {
+      const paramId = Number(req.params.id);
+
+      if (!Number.isInteger(paramId) || paramId <= 0) {
+        throw new AppError(
+          ERROR_CODES.BAD_REQUEST,
+          'Invalid user ID parameter',
+        );
       }
 
-      return user.role === UserRole.ADMIN || user.id === paramId;
+      if (user.role === UserRole.ADMIN || user.id === paramId) {
+        return true;
+      }
+
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'You can only access your own data',
+      );
     }
 
-    // If route uses :email
-    if (req.params.email) {
-      return user.role === UserRole.ADMIN || user.email === req.params.email;
+    if (req.params.email !== undefined) {
+      if (user.role === UserRole.ADMIN || user.email === req.params.email) {
+        return true;
+      }
+
+      throw new AppError(
+        ERROR_CODES.FORBIDDEN,
+        'You can only access your own data',
+      );
     }
 
-    return false;
+    throw new AppError(
+      ERROR_CODES.BAD_REQUEST,
+      'Target user identifier is missing',
+    );
   }
 }

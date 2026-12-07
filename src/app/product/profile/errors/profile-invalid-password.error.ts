@@ -1,17 +1,13 @@
-import { HttpStatus } from '@nestjs/common';
+import { AppError } from 'src/app/common/error/app.error';
 import { ProfileState } from '../profile.types';
-import { PROFILE_ERROR_CODES, ProfileErrorCode } from './profile-error-codes';
-import { DomainError } from 'src/app/common/error/domain-error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
 type ProfileLookup = {
   id?: ProfileState['id'];
   email?: ProfileState['email'];
 };
 
-export class ProfileInvalidPasswordError extends DomainError<ProfileErrorCode> {
-  readonly status = HttpStatus.UNAUTHORIZED;
-  readonly code = PROFILE_ERROR_CODES.INVALID_PASSWORD;
-
+export class ProfileInvalidPasswordError extends AppError {
   constructor({ id, email }: ProfileLookup) {
     const details = [
       id !== undefined ? `id=${id}` : null,
@@ -21,6 +17,7 @@ export class ProfileInvalidPasswordError extends DomainError<ProfileErrorCode> {
       .join(', ');
 
     super(
+      ERROR_CODES.PROFILE_INVALID_PASSWORD,
       details
         ? `Profile password is invalid (${details})`
         : 'Profile password is invalid',

@@ -1,17 +1,13 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from 'src/app/common/decorators/roles.decorator';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 import { UserRole } from 'src/app/product/profile/profile.types';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
+  constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
     const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(
@@ -19,21 +15,23 @@ export class RolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    if (!requiredRoles) return true;
+    if (!requiredRoles || requiredRoles.length === 0) {
+      return true;
+    }
 
     const request = context.switchToHttp().getRequest();
     const user = request.user;
 
     if (!user) {
-      throw new UnauthorizedException('Authentication required');
+      throw new AppError(ERROR_CODES.UNAUTHORIZED, 'Authentication required');
     }
 
     if (!user.role) {
-      throw new ForbiddenException('User role missing');
+      throw new AppError(ERROR_CODES.FORBIDDEN, 'User role is missing');
     }
 
     if (!requiredRoles.includes(user.role)) {
-      throw new ForbiddenException('Insufficient role');
+      throw new AppError(ERROR_CODES.FORBIDDEN, 'Insufficient role');
     }
 
     return true;

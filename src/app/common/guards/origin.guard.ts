@@ -1,12 +1,8 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
-import { COMMON_ERROR_CODES } from '../error/common-error-codes';
+import { ERROR_CODES } from '../error/error.catalog';
+import { AppError } from '../error/app.error';
 
 @Injectable()
 export class OriginGuard implements CanActivate {
@@ -48,9 +44,6 @@ export class OriginGuard implements CanActivate {
       return true;
     }
 
-    throw new ForbiddenException({
-      code: COMMON_ERROR_CODES.FORBIDDEN,
-      message: 'Access denied',
-    });
+    throw new AppError(ERROR_CODES.FORBIDDEN, 'Request origin is not allowed');
   }
 }

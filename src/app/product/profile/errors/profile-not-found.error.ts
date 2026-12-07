@@ -1,17 +1,13 @@
-import { DomainError } from 'src/app/common/error/domain-error';
+import { AppError } from 'src/app/common/error/app.error';
 import { ProfileState } from '../profile.types';
-import { PROFILE_ERROR_CODES, ProfileErrorCode } from './profile-error-codes';
-import { HttpStatus } from '@nestjs/common';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
 type ProfileLookup = {
   id?: ProfileState['id'];
   email?: ProfileState['email'];
 };
 
-export class ProfileNotFoundError extends DomainError<ProfileErrorCode> {
-  readonly status = HttpStatus.NOT_FOUND;
-  readonly code = PROFILE_ERROR_CODES.NOT_FOUND;
-
+export class ProfileNotFoundError extends AppError {
   constructor({ id, email }: ProfileLookup) {
     const details = [
       id !== undefined ? `id=${id}` : null,
@@ -20,6 +16,9 @@ export class ProfileNotFoundError extends DomainError<ProfileErrorCode> {
       .filter(Boolean)
       .join(', ');
 
-    super(details ? `Profile not found (${details})` : 'Profile not found');
+    super(
+      ERROR_CODES.PROFILE_NOT_FOUND,
+      details ? `Profile not found (${details})` : 'Profile not found',
+    );
   }
 }

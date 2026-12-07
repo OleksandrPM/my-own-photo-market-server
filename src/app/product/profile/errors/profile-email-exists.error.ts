@@ -1,12 +1,11 @@
-import { HttpStatus } from '@nestjs/common';
-import { DomainError } from 'src/app/common/error/domain-error';
-import { PROFILE_ERROR_CODES, ProfileErrorCode } from './profile-error-codes';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
-export class ProfileEmailAlreadyExistsError extends DomainError<ProfileErrorCode> {
-  readonly status = HttpStatus.CONFLICT;
-  readonly code = PROFILE_ERROR_CODES.EMAIL_ALREADY_EXISTS;
-
+export class ProfileEmailAlreadyExistsError extends AppError {
   constructor(email: string) {
-    super(`Profile with email "${email}" already exists`);
+    super(
+      ERROR_CODES.PROFILE_ALREADY_EXISTS,
+      `Profile with email "${email}" already exists`,
+    );
   }
 }

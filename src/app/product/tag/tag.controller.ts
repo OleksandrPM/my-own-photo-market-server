@@ -20,7 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Roles } from 'src/app/common/decorators/roles.decorator';
-import { ErrorResponseDto } from 'src/app/common/dto/error-response.dto';
+import { ErrorResponseDto } from 'src/app/common/error/dto/error-response.dto';
 import { apiRoutes } from 'src/app/common/api/api.routes';
 import { TagService } from './tag.service';
 import { UpdateTagDto } from './dto/update-tag.dto';

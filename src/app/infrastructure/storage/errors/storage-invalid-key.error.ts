@@ -1,12 +1,8 @@
-import { DomainError } from 'src/app/common/error/domain-error';
-import { STORAGE_ERROR_CODES, StorageErrorCode } from './storage-error-codes';
-import { HttpStatus } from '@nestjs/common';
+import { AppError } from 'src/app/common/error/app.error';
+import { ERROR_CODES } from 'src/app/common/error/error.catalog';
 
-export class StorageInvalidKeyError extends DomainError<StorageErrorCode> {
-  readonly status = HttpStatus.BAD_REQUEST;
-  readonly code = STORAGE_ERROR_CODES.INVALID_KEY;
-
+export class StorageInvalidKeyError extends AppError {
   constructor(key: string) {
-    super(`Storage key "${key}" is invalid`);
+    super(ERROR_CODES.STORAGE_INVALID_KEY, `Storage key "${key}" is invalid`);
   }
 }
